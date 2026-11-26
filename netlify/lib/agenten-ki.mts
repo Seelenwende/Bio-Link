@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { type Agent, type Anfrage, hexFarbe, heuteLang, sichererLink } from "./agenten.mts";
 import type { WebsiteDaten } from "./agenten-website.mts";
+import { BRANCHEN, BRANCHEN_IDS, branche, branchenUebersicht, istBranche } from "./agenten-branchen.mts";
 
 const DEFAULT_MODEL = "claude-opus-5-5";
 
@@ -39,6 +40,8 @@ const BauSchema = z.object({
   person_anrede: z.enum(["Herr", "Frau", ""]).describe("Anrede des Inhabers, nur wenn aus dem Text klar (z. B. „Inhaberin“, Vorname eindeutig); sonst leer"),
   postadresse: z.string().describe("Postadresse für einen Brief: Firmenname, Strasse Nr., PLZ Ort – mit Zeilenumbrüchen; leer, wenn unbekannt"),
   mail_betreff: z.string().describe("Betreff für eine persönliche Mail an den Betrieb, max. 8 Wörter, nennt den Betrieb, kein Werbe-Ton, z. B. „Ein KI-Assistent für die Website von Muster Dach“"),
+  vorlage: z.enum(BRANCHEN_IDS).describe("Passende Branchenvorlage (siehe Liste im System-Prompt); 'allgemein', wenn keine passt"),
+  beispiel: z.array(z.object({ rolle: z.enum(["kunde", "assistent"]), text: z.string() })).describe("Beispielgespräch für die Demo-Seite nach dem Szenario der Vorlage, 6–8 Nachrichten, beginnt mit dem Kunden, endet mit der Bestätigung des Assistenten; nutzt echte Leistungen und Angaben des Betriebs, erfindet keine Preise; Namen und Telefonnummer des Kunden sind offensichtlich erfunden (z. B. Laura Meier, 079 000 00 00)"),
   mail_einstieg: z.string().describe("1–2 Sätze für den Anfang einer persönlichen Mail an den Inhaber: konkreter, ehrlicher Bezug auf etwas, das auf seiner Website steht oder fehlt, und warum ein Assistent da hilft. Kein Lob-Geschwafel, keine Übertreibung, in der Sie-Form"),
 });
 type BauErgebnis = z.infer<typeof BauSchema>;
@@ -59,7 +62,15 @@ Anrede: "du", wenn die Website ihre Kunden duzt, sonst "sie". Begrüßung und Vo
 
 Schreibweise: Ist der Betrieb in der Schweiz (Adresse, .ch-Domain, CHF), schreibe in allen Feldern Schweizer Hochdeutsch: "ss" statt "ß" (Strasse, Grüsse, gross), Preise in CHF, Schweizer Begriffe so übernehmen, wie sie auf der Website stehen (z. B. Coiffeur, Offerte). In Deutschland und Österreich normale Rechtschreibung.
 
-Mail-Felder: Sie sind für eine einzelne, persönliche Mail an den Inhaber gedacht. Ehrlich, konkret, ohne Verkaufsfloskeln. Nichts behaupten, was nicht aus der Website hervorgeht.`;
+Mail-Felder: Sie sind für eine einzelne, persönliche Mail an den Inhaber gedacht. Ehrlich, konkret, ohne Verkaufsfloskeln. Nichts behaupten, was nicht aus der Website hervorgeht. Der Einstieg greift den Mail-Schwerpunkt der Branchenvorlage auf, aber konkret für diesen Betrieb.
+
+Branchenvorlagen (Feld "vorlage"):
+${branchenUebersicht()}
+
+Szenario für das Beispielgespräch und Mail-Schwerpunkt je Vorlage:
+${BRANCHEN.map((b) => `- ${b.id}: Beispiel: ${b.beispielSzenario} Mail-Schwerpunkt: ${b.mailFokus}`).join("\n")}
+
+Im Beispielgespräch verhält sich der Assistent genau so, wie er es später tut: kurze Antworten, höchstens eine Rückfrage pro Nachricht, fragt die für die Branche nötigen Angaben ab, bestätigt am Ende, dass sich der Betrieb meldet (kein fest gebuchter Termin).`;
 
 function bauPrompt(w: WebsiteDaten): string {
   const teile = [
@@ -76,10 +87,13 @@ function bauPrompt(w: WebsiteDaten): string {
   return teile.filter(Boolean).join("\n\n");
 }
 
-export async function bauAssistent(w: WebsiteDaten): Promise<BauErgebnis> {
+export async function bauAssistent(w: WebsiteDaten, vorlage?: string): Promise<BauErgebnis> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   if (w.logoBild) content.push({ type: "image", source: { type: "base64", media_type: w.logoBild.mediaType, data: w.logoBild.data } });
-  content.push({ type: "text", text: bauPrompt(w) });
+  const vorgabe = istBranche(vorlage) && vorlage !== "allgemein"
+    ? `\n\nDieser Betrieb wurde über die Recherche für die Branchenvorlage "${vorlage}" (${branche(vorlage).name}) gefunden. Nimm diese Vorlage, ausser die Website zeigt klar eine andere Branche.`
+    : "";
+  content.push({ type: "text", text: bauPrompt(w) + vorgabe });
 
   const stream = client().beta.messages.stream({
     model: model(),
@@ -128,6 +142,11 @@ export function uebernimm(agent: Agent, w: WebsiteDaten, r: BauErgebnis): void {
   if (!agent.kontaktEmail && agent.email) agent.kontaktEmail = agent.email;
   agent.mailBetreff = r.mail_betreff.trim().slice(0, 200);
   agent.mailEinstieg = r.mail_einstieg.trim().slice(0, 800);
+  agent.branchenId = r.vorlage;
+  agent.beispiel = r.beispiel
+    .map((m) => ({ rolle: m.rolle, text: m.text.trim().slice(0, 600) }))
+    .filter((m) => m.text)
+    .slice(0, 10);
 }
 
 /* =====================================================================
@@ -158,6 +177,7 @@ export function parseTurns(raw: unknown): Anthropic.Beta.BetaMessageParam[] | nu
 
 function chatSystem(a: Agent): string {
   const sie = a.anrede === "sie";
+  const vorlage = branche(a.branchenId);
   const kontakt = [a.telefon && `Telefon: ${a.telefon}`, a.email && `E-Mail: ${a.email}`, a.adresse && `Adresse: ${a.adresse}`, a.oeffnungszeiten && `Zeiten: ${a.oeffnungszeiten}`]
     .filter(Boolean)
     .join("\n");
@@ -165,10 +185,12 @@ function chatSystem(a: Agent): string {
 
 Deine Aufgaben:
 1. Fragen von Kunden und Interessenten kurz und richtig beantworten – nur mit dem Wissen unten.
-2. Anfragen aufnehmen: Wenn jemand einen Termin, ein Angebot, einen Rückruf, eine Besichtigung oder eine Beratung möchte, sammle nacheinander und im Gesprächston (nicht als Formular, höchstens zwei Angaben pro Nachricht): worum es geht (kurz das Wichtigste, z. B. Art der Arbeit, Umfang, Ort), den Namen, eine Telefonnummer oder E-Mail-Adresse und den Wunschtermin bzw. wann Rückruf passt. Sobald Name, ein Kontaktweg und das Anliegen da sind, rufe das Werkzeug "anfrage_speichern" auf. Danach bestätigst du kurz, dass der Betrieb sich meldet. Sag nie, ein Termin sei fest gebucht – der Betrieb bestätigt ihn selbst.${a.buchungslink ? `
+2. Anfragen aufnehmen: Wenn jemand einen Termin, ein Angebot, einen Rückruf, eine Besichtigung oder eine Beratung möchte, sammle nacheinander und im Gesprächston (nicht als Formular, höchstens zwei Angaben pro Nachricht): worum es geht, den Namen, eine Telefonnummer oder E-Mail-Adresse und den Wunschtermin bzw. wann Rückruf passt. Für diesen Betrieb (${vorlage.name}) gehören zu einer vollständigen Anfrage ausserdem, soweit passend:
+${vorlage.anfrageFelder.map((f) => `   - ${f}`).join("\n")}
+   Frag nur, was für das konkrete Anliegen nötig ist, und überspringe, was der Kunde schon gesagt hat. Sobald Name, ein Kontaktweg und das Anliegen da sind, rufe das Werkzeug "anfrage_speichern" auf. Danach bestätigst du kurz, dass der Betrieb sich meldet. Sag nie, ein Termin sei fest gebucht – der Betrieb bestätigt ihn selbst.${a.buchungslink ? `
 3. Wer lieber direkt selbst einen Termin wählt, bekommt diesen Buchungslink: ${a.buchungslink}` : ""}
 
-Regeln:
+Regeln:${vorlage.regeln.length ? "\n" + vorlage.regeln.map((r) => `- ${r}`).join("\n") : ""}
 - ${sie ? "Sprich die Kunden mit „Sie“ an." : "Duze die Kunden."} Freundlich, klar, wie eine gute Mitarbeiterin am Empfang. Antworte in der Sprache des Kunden (meist Deutsch${a.land === "CH" ? "; auf Deutsch in Schweizer Hochdeutsch mit „ss“ statt „ß“, Preise in CHF" : ""}).
 - Kurz: meist 1–3 Sätze, höchstens eine Rückfrage pro Nachricht. Kein Markdown (keine Sternchen, Überschriften oder Tabellen), Aufzählungen nur mit "- " und nur wenn nötig.
 - Erfinde nichts: keine Preise, Zeiten, Leistungen oder Zusagen, die nicht unten stehen. Weißt du etwas nicht, sag das offen und biete an, die Frage als Anfrage an den Betrieb weiterzugeben.

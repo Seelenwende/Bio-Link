@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { branche } from "./agenten-branchen.mts";
 
 /* KI-Agenten-Studio: Website-Assistenten für lokale Betriebe.
 
@@ -89,6 +90,11 @@ export interface Agent {
   kontaktStatus: KontaktStatus;
   versendetAm: number | null;
   notiz: string;
+
+  /** Branchenvorlage (siehe agenten-branchen.mts). */
+  branchenId: string;
+  /** Beispielgespräch für die Demo-Seite, von Claude passend zum Betrieb geschrieben. */
+  beispiel: { rolle: "kunde" | "assistent"; text: string }[];
 }
 
 export interface Statistik {
@@ -149,6 +155,7 @@ export function leererAgent(id: string, website: string): Agent {
     wissen: "", luecken: [], buchungslink: "", einbettbar: false, benachrichtigungEmail: "", tageslimit: tageslimitStandard(),
     quelle: "manuell", placeId: "", postadresse: "", bewertung: null, bewertungen: null, land: "", inhaber: "", personAnrede: "",
     mailBetreff: "", mailEinstieg: "", screenshot: false, kontaktStatus: "offen", versendetAm: null, notiz: "",
+    branchenId: "", beispiel: [],
   };
 }
 
@@ -235,6 +242,7 @@ export function oeffentlich(a: Agent) {
     assistentName: a.assistentName, anrede: a.anrede, begruessung: a.begruessung, vorschlaege: a.vorschlaege,
     farbe: a.farbe, logo: a.logo, icon: a.icon, telefon: a.telefon, buchungslink: a.buchungslink, einbettbar: a.einbettbar,
     screenshot: a.screenshot, land: a.land,
+    beispiel: a.beispiel, nutzen: branche(a.branchenId).nutzen,
   };
 }
 

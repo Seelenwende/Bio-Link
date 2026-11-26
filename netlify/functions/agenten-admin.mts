@@ -7,6 +7,7 @@ import {
 } from "../lib/agenten.mts";
 import { WebsiteError, normalisiereUrl } from "../lib/agenten-website.mts";
 import { RechercheError, isRechercheConfigured, sucheBetriebe } from "../lib/agenten-recherche.mts";
+import { branchenFuersStudio, istBranche } from "../lib/agenten-branchen.mts";
 
 /* Das Studio (agenten/index.html) und Automationen (z. B. Make) sprechen hierüber.
    Header: Authorization: Bearer <AGENTEN_ADMIN_KEY>
@@ -21,7 +22,7 @@ import { RechercheError, isRechercheConfigured, sucheBetriebe } from "../lib/age
 
    Akquise:
    { "aktion": "suche", "begriff": "Coiffeur", "region": "Winterthur", "land": "CH", "seite": "<nextPageToken>" }
-   { "aktion": "uebernehmen", "funde": [ … Treffer aus "suche" … ] }                       (höchstens 25)
+   { "aktion": "uebernehmen", "funde": [ … Treffer aus "suche", optional mit "branchenId" … ] }   (höchstens 25)
    { "aktion": "status", "id": "…", "kontaktStatus": "versendet" | "geantwortet" | "interessiert" | "kunde" | "kein_interesse" | "offen" }
    { "aktion": "sperrliste" } · { "aktion": "sperren", "domain": "…", "grund": "…" } · { "aktion": "entsperren", "domain": "…" } */
 
@@ -57,6 +58,7 @@ async function neuerAgent(req: Request, eintrag: Record<string, unknown>, gesper
   }
   agent.kontaktName = text(eintrag.kontaktName, 120);
   agent.kontaktEmail = text(eintrag.kontaktEmail, 200);
+  if (istBranche(eintrag.branchenId)) agent.branchenId = eintrag.branchenId;
   if (eintrag.placeId) {
     agent.quelle = "recherche";
     agent.placeId = text(eintrag.placeId, 200);
@@ -85,6 +87,7 @@ function zusammenfassung(req: Request, a: Agent) {
     quelle: a.quelle, land: a.land, inhaber: a.inhaber, personAnrede: a.personAnrede, telefon: a.telefon, email: a.email,
     postadresse: a.postadresse, bewertung: a.bewertung, bewertungen: a.bewertungen, screenshot: a.screenshot,
     mailBetreff: a.mailBetreff, mailEinstieg: a.mailEinstieg, kontaktStatus: a.kontaktStatus, versendetAm: a.versendetAm,
+    branchenId: a.branchenId,
   };
 }
 
@@ -114,7 +117,7 @@ export default async (req: Request, _context: Context) => {
         const mitZahlen = await Promise.all(agenten.map(async (a) => ({ ...zusammenfassung(req, a), statistik: await ladeStatistik(a.id) })));
         return json({
           agenten: mitZahlen, kiBereit: isKiConfigured(), webhook: Boolean(Netlify.env.get("AGENTEN_WEBHOOK_URL")),
-          recherche: isRechercheConfigured(), screenshot: screenshotDienst(),
+          recherche: isRechercheConfigured(), screenshot: screenshotDienst(), branchen: branchenFuersStudio(),
         });
       }
 
@@ -160,6 +163,7 @@ export default async (req: Request, _context: Context) => {
         agent.buchungslink = sichererLink(agent.buchungslink);
         if (f.anrede === "sie" || f.anrede === "du") agent.anrede = f.anrede;
         if (f.modus === "demo" || f.modus === "live") agent.modus = f.modus;
+        if (istBranche(f.branchenId)) agent.branchenId = f.branchenId;
         if (Array.isArray(f.vorschlaege)) agent.vorschlaege = f.vorschlaege.filter((v: unknown) => typeof v === "string" && v.trim()).map((v: string) => v.trim().slice(0, 80)).slice(0, 4);
         const limit = Number(f.tageslimit);
         if (Number.isFinite(limit) && limit >= 0) agent.tageslimit = Math.min(5000, Math.floor(limit));

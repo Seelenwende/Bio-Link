@@ -184,6 +184,19 @@ Eigenes System, unabhängig von Seelenwende: KI-Assistenten für die Websites vo
 7. **Kein Interesse** setzt die Domain auf die **Sperrliste**: Sie taucht in keiner Recherche mehr auf und kann nicht erneut angelegt werden (Einstellungen → Sperrliste).
 8. **Verkauft**: Bearbeiten → Einbauen → Script-Zeile auf seiner Website einfügen, Modus „Live“, Status „Kunde“. Das Chatfenster (`agenten/widget.js`) erscheint unten rechts und stört das Design der Seite nicht (Shadow DOM).
 
+### Branchenvorlagen
+
+`netlify/lib/agenten-branchen.mts` enthält Vorlagen für Sanitär & Heizung, Elektro & Solar, Bau & Ausbau, Umzug & Reinigung, Fahrschule, Garage & Carrosserie, Coiffeur/Kosmetik/Wellness, Liegenschaftsverwaltung, Treuhand, Praxis (Physio, Zahnarzt, Tierarzt) und „Andere Branche“. Je Vorlage:
+
+- **Anfrage-Angaben**: was der Assistent zusätzlich abfragt (z. B. beim Umzug Zimmer, Wohnfläche, Stockwerk, Lift, Datum; bei der Garage Marke, Modell, Kilometerstand).
+- **Sicherheitsregeln**: z. B. Gasgeruch → Gebäude verlassen, Feuerwehr 118; Praxis: keine Diagnosen, Sanität 144, Tox Info 145, möglichst keine Gesundheitsdaten.
+- **Beispielgespräch**: Claude schreibt es beim Bau passend zum Betrieb; es erscheint auf der Demo-Seite unter „So läuft ein typisches Gespräch“.
+- **Nutzen-Punkte** auf der Demo-Seite und **Mail-Schwerpunkt** für den persönlichen Einstieg.
+- **Fürs Gespräch** im Studio (Bearbeiten → Akquise): Verkaufsargumente, typische Einwände mit Antworten und die beste Zeit zum Anschreiben.
+- **Recherche**: Vorlage wählen → passender Suchbegriff und Saison-Hinweis; übernommene Betriebe bekommen die Vorlage mit. Bei Betrieben von Hand wählt Claude die Vorlage selbst. Ändern unter Bearbeiten → Assistent (wirkt sofort im Chat; das Beispielgespräch ändert sich erst mit „Website neu auslesen“).
+
+Neue Branche: einen Eintrag in `BRANCHEN` ergänzen.
+
 ### Schweizer Recht (keine Rechtsberatung)
 
 - **E-Mail**: Art. 3 Abs. 1 lit. o UWG verbietet Massenwerbung ohne vorherige Einwilligung, auch an Firmen. Als Massenwerbung gilt jeder automatisierte Versand, selbst wenn jede Mail persönlich angeredet ist (Lauterkeitskommission, Entscheid 172/20). Einzelne Mails, die von Hand verschickt werden, fallen nicht darunter. Darum verschickt das Studio **nichts selbst** und öffnet jede Mail einzeln. Immer mit richtigem Absender und Hinweis, wie man ablehnt; jedes „Nein“ auf „Kein Interesse“ setzen. Verstösse sind auf Antrag strafbar (Art. 23 UWG). Die Gerichtspraxis ist nicht ganz einheitlich: bei grossem Volumen kurz anwaltlich prüfen lassen.

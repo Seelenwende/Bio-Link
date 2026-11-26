@@ -18,7 +18,7 @@ export default async (req: Request, _context: Context) => {
   try {
     const website = await leseWebsite(agent.website);
     // Screenshot parallel zur KI, damit der Bau nicht länger dauert. Scheitert er, zeigt die Demo ein Ersatzbild.
-    const [ergebnis, bild] = await Promise.all([bauAssistent(website), machScreenshot(website.url)]);
+    const [ergebnis, bild] = await Promise.all([bauAssistent(website, agent.branchenId), machScreenshot(website.url)]);
     if (bild) await speichereBild(agent.id, bild);
     const aktuell = await ladeAgent(agent.id); // frisch laden: Kontaktdaten können sich geändert haben
     if (!aktuell) return; // inzwischen gelöscht

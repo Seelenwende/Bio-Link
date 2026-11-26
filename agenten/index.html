@@ -66,7 +66,7 @@
   .zahl span { font-size: 13px; color: var(--leise); }
 
   .werkzeug { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  .werkzeug input[type=text] { max-width: 240px; }
+  .werkzeug input[type=text] { max-width: 190px; }
   .werkzeug select { width: auto; }
   .liste { display: grid; gap: 10px; }
   .agent { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 12px 14px; }
@@ -189,6 +189,7 @@
             <option value="ohne_mail">Ohne Mail-Adresse</option>
             <option value="fehler">Mit Fehler</option>
           </select>
+          <select id="filterBranche" aria-label="Branche"><option value="">Alle Branchen</option></select>
           <button class="knopf mini" type="button" id="exportKnopf">CSV</button>
           <button class="knopf mini" type="button" id="neuLaden">Aktualisieren</button>
         </div>
@@ -223,11 +224,14 @@
         <h2>Betriebe finden</h2>
         <p class="leise klein" style="margin:0 0 14px">Sucht bei Google nach Betrieben mit Website. Ausgewählte werden übernommen, ihre Website wird ausgelesen und fotografiert, und die Demo ist nach 1–2 Minuten fertig.</p>
         <form id="rechercheForm" class="reihe">
-          <div class="wachsen"><label for="rBegriff">Branche</label><input id="rBegriff" type="text" placeholder="z. B. Coiffeur, Sanitär, Fahrschule" required></div>
+          <div style="flex:1 1 220px"><label for="rVorlage">Branchenvorlage</label><select id="rVorlage"></select></div>
+          <div class="wachsen"><label for="rBegriff">Suchbegriff</label><input id="rBegriff" type="text" list="rBegriffe" placeholder="z. B. Coiffeur, Sanitär, Fahrschule" required><datalist id="rBegriffe"></datalist></div>
           <div class="wachsen"><label for="rRegion">Region</label><input id="rRegion" type="text" placeholder="z. B. Winterthur, Kanton Zug" required></div>
           <div style="flex:0 0 120px"><label for="rLand">Land</label><select id="rLand"><option value="CH">Schweiz</option><option value="LI">Liechtenstein</option><option value="DE">Deutschland</option><option value="AT">Österreich</option></select></div>
           <button class="knopf voll" type="submit" id="rKnopf">Suchen</button>
         </form>
+        <p class="hinweis info" id="rSaison" hidden style="margin-top:12px"></p>
+        <p class="hinweis warn" id="rHeikel" hidden style="margin-top:8px"></p>
         <p class="hinweis rot" id="rFehler" hidden style="margin-top:12px"></p>
       </section>
 
@@ -340,6 +344,13 @@
         <div><label for="f_notiz">Notizen</label><textarea id="f_notiz" name="notiz" rows="3" style="min-height:0"></textarea></div>
       </div>
       <div><h3>Was auf der Website fehlt</h3><p class="leise klein" style="margin:0 0 6px">Gute Aufhänger fürs Gespräch.</p><ul id="dLuecken" style="margin:0;padding-left:20px"></ul></div>
+      <div>
+        <h3>Fürs Gespräch: <span id="dBranchenName"></span></h3>
+        <p class="hinweis warn" id="dHeikel" hidden style="margin-bottom:8px"></p>
+        <p class="klein leise" id="dSaison" style="margin:0 0 8px"></p>
+        <ul id="dArgumente" style="margin:0 0 10px;padding-left:20px"></ul>
+        <div id="dEinwaende" class="stapel" style="gap:8px"></div>
+      </div>
     </div>
 
     <div class="dinhalt" data-panel="einstellungen" hidden>
@@ -358,6 +369,11 @@
           <div><label for="f_anrede">Kunden ansprechen mit</label><select id="f_anrede" name="anrede"><option value="sie">Sie</option><option value="du">du</option></select></div>
           <div><label for="f_modus">Modus</label><select id="f_modus" name="modus"><option value="demo">Demo</option><option value="live">Live (Kunde)</option></select></div>
         </div>
+      </div>
+      <div>
+        <label for="f_branchenId">Branchenvorlage</label>
+        <select id="f_branchenId" name="branchenId"></select>
+        <p class="klein leise" id="dAnfrageFelder" style="margin:6px 0 0"></p>
       </div>
       <div><label for="f_kurzbeschreibung">Kurzbeschreibung</label><input id="f_kurzbeschreibung" name="kurzbeschreibung" type="text"></div>
       <div><label for="f_begruessung">Begrüssung</label><textarea id="f_begruessung" name="begruessung" rows="2" style="min-height:0"></textarea></div>
@@ -418,6 +434,8 @@
   var funde = [];
   var weiterToken = null;
   var letzteSuche = null;
+  var branchen = [];
+  function brancheVon(id) { return branchen.filter(function (b) { return b.id === id; })[0] || branchen[branchen.length - 1] || { name: "", argumente: [], einwaende: [], anfrageFelder: [] }; }
 
   /* ---------- Hilfen ---------- */
   function lies(k, s) { try { return (s || localStorage).getItem(k) || ""; } catch (e) { return ""; } }
@@ -521,6 +539,7 @@
   function ladeListe() {
     return api({ aktion: "liste" }).then(function (d) {
       agenten = d.agenten || [];
+      if (!branchen.length && d.branchen) fuelleBranchen(d.branchen);
       $("anmeldung").hidden = true;
       $("studio").hidden = false;
       $("nav").hidden = false;
@@ -544,6 +563,8 @@
     var q = $("suche").value.trim().toLowerCase();
     var f = $("filter").value;
     if (q && [a.betrieb, a.website, a.ort, a.branche, a.kontaktName, a.kontaktEmail, a.inhaber].join(" ").toLowerCase().indexOf(q) < 0) return false;
+    var fb = $("filterBranche").value;
+    if (fb && a.branchenId !== fb) return false;
     var s = a.statistik || {};
     switch (f) {
       case "bereit": return a.status === "fertig" && a.kontaktStatus === "offen" && Boolean(mailAdresse(a));
@@ -598,6 +619,7 @@
       var meta = el("div", { class: "meta" }, [
         statusMarke(a),
         el("span", { text: host(a.website) }),
+        a.branchenId && a.branchenId !== "allgemein" ? el("span", { class: "marke", text: brancheVon(a.branchenId).name.split(" (")[0] }) : null,
         a.kontaktName ? el("span", { text: a.kontaktName }) : null,
         a.status === "fertig" && !mailAdresse(a) ? el("span", { class: "marke warn", text: "keine Mail-Adresse" }) : null,
         a.versendetAm ? el("span", { text: "versendet " + datum(a.versendetAm, true) }) : null,
@@ -639,6 +661,30 @@
   }
   $("suche").addEventListener("input", zeichneListe);
   $("filter").addEventListener("change", zeichneListe);
+  $("filterBranche").addEventListener("change", zeichneListe);
+
+  function fuelleBranchen(liste) {
+    branchen = liste;
+    ["rVorlage", "f_branchenId"].forEach(function (id) {
+      var sel = $(id);
+      sel.textContent = "";
+      branchen.forEach(function (b) { sel.appendChild(el("option", { value: b.id, text: b.name })); });
+    });
+    branchen.forEach(function (b) { $("filterBranche").appendChild(el("option", { value: b.id, text: b.name })); });
+    vorlageGewaehlt(true);
+  }
+  function vorlageGewaehlt(ersterStart) {
+    var b = brancheVon($("rVorlage").value);
+    var dl = $("rBegriffe");
+    dl.textContent = "";
+    (b.suchbegriffe || []).forEach(function (t) { dl.appendChild(el("option", { value: t })); });
+    if (!ersterStart || !$("rBegriff").value) $("rBegriff").value = (b.suchbegriffe || [])[0] || "";
+    $("rSaison").textContent = "Gute Zeit zum Anschreiben: " + b.saison;
+    $("rSaison").hidden = !b.saison;
+    $("rHeikel").textContent = b.heikel || "";
+    $("rHeikel").hidden = !b.heikel;
+  }
+  $("rVorlage").addEventListener("change", function () { vorlageGewaehlt(false); });
   $("neuLaden").addEventListener("click", function () { ladeListe().then(function () { toast("Aktualisiert"); }).catch(function (e) { toast(e.message); }); });
 
   function setzeStatus(a, status) {
@@ -755,7 +801,7 @@
     k.disabled = true;
     $("rMehr").disabled = true;
     $("rFehler").hidden = true;
-    if (!weiter) letzteSuche = { begriff: $("rBegriff").value, region: $("rRegion").value, land: $("rLand").value };
+    if (!weiter) letzteSuche = { begriff: $("rBegriff").value, region: $("rRegion").value, land: $("rLand").value, vorlage: $("rVorlage").value };
     api({ aktion: "suche", begriff: letzteSuche.begriff, region: letzteSuche.region, land: letzteSuche.land, seite: weiter || "" })
       .then(function (d) {
         funde = weiter ? funde.concat(d.funde || []) : (d.funde || []);
@@ -821,7 +867,8 @@
     var ok = 0, fehler = [];
     pakete.reduce(function (kette, paket) {
       return kette.then(function () {
-        return api({ aktion: "uebernehmen", funde: paket }).then(function (d) {
+        var vorlage = letzteSuche ? letzteSuche.vorlage : "";
+        return api({ aktion: "uebernehmen", funde: paket.map(function (f) { return Object.assign({}, f, { branchenId: vorlage }); }) }).then(function (d) {
           (d.ergebnisse || []).forEach(function (r) {
             if (r.ok) ok++; else fehler.push(r.website + ": " + r.error);
           });
@@ -895,7 +942,7 @@
   /* ---------- Dialog ---------- */
   var FELDER = ["kontaktName", "personAnrede", "kontaktEmail", "inhaber", "mailBetreff", "mailEinstieg", "postadresse", "notiz",
     "betrieb", "assistentName", "branche", "ort", "website", "logo", "anrede", "modus", "kurzbeschreibung", "begruessung",
-    "telefon", "email", "adresse", "oeffnungszeiten", "buchungslink", "benachrichtigungEmail", "tageslimit", "wissen"];
+    "telefon", "email", "adresse", "oeffnungszeiten", "buchungslink", "benachrichtigungEmail", "tageslimit", "wissen", "branchenId"];
 
   function tab(name) {
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === name)); });
@@ -941,6 +988,7 @@
       $("dFehler").hidden = !a.fehler;
       $("dFehler").textContent = a.fehler || "";
       FELDER.forEach(function (f) { var e = $("f_" + f); if (e) e.value = a[f] == null ? "" : a[f]; });
+      if (!$("f_branchenId").value) $("f_branchenId").value = "allgemein";
       setzeFarbe(a.farbe || "#2563eb");
       $("f_vorschlaege").value = (a.vorschlaege || []).join("\n");
       $("f_wissen").dispatchEvent(new Event("input"));
@@ -954,6 +1002,7 @@
       (a.luecken || []).forEach(function (l) { luecken.appendChild(el("li", { text: l })); });
       if (!luecken.children.length) luecken.appendChild(el("li", { class: "leise", text: "Nichts Auffälliges gefunden." }));
       $("dMailOeffnen").disabled = a.status !== "fertig";
+      zeigeBranche(a.branchenId);
       vorschau();
 
       $("einbauCode").textContent = '<script src="' + location.origin + '/agenten/widget.js" data-agent="' + a.id + '" async><\/script>';
@@ -978,6 +1027,24 @@
       if (!$("dialog").open) $("dialog").showModal();
     }).catch(function (err) { toast(err.message); });
   }
+
+  function zeigeBranche(id) {
+    var b = brancheVon(id);
+    $("dBranchenName").textContent = b.name;
+    $("dSaison").textContent = b.saison ? "Gute Zeit zum Anschreiben: " + b.saison : "";
+    $("dHeikel").textContent = b.heikel || "";
+    $("dHeikel").hidden = !b.heikel;
+    $("dAnfrageFelder").textContent = b.anfrageFelder && b.anfrageFelder.length ? "Der Assistent fragt bei Anfragen zusätzlich: " + b.anfrageFelder.join(" · ") : "";
+    var arg = $("dArgumente");
+    arg.textContent = "";
+    (b.argumente || []).forEach(function (t) { arg.appendChild(el("li", { text: t })); });
+    var ew = $("dEinwaende");
+    ew.textContent = "";
+    (b.einwaende || []).forEach(function (e) {
+      ew.appendChild(el("details", { class: "anfrage" }, [el("summary", { text: "„" + e.einwand + "“" }), el("p", { class: "klein", style: "margin:8px 0 0", text: e.antwort })]));
+    });
+  }
+  $("f_branchenId").addEventListener("change", function () { zeigeBranche(this.value); });
 
   function speichern() {
     var felder = {};
