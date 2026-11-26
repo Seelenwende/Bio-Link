@@ -18,10 +18,14 @@ export const AGENTEN_STORE = "agenten";
 export const AGENT_ID = /^[A-Za-z0-9_-]{10,16}$/;
 export const JOB_ID = /^[0-9a-f-]{36}$/;
 const DEFAULT_TAGESLIMIT = 300;
-const TIME_ZONE = "Europe/Berlin";
+const TIME_ZONE = "Europe/Zurich";
 
 export type Modus = "demo" | "live";
 export type Anrede = "sie" | "du";
+export type Quelle = "manuell" | "recherche";
+/** Wo der Betrieb im Verkauf steht. */
+export const KONTAKT_STATUS = ["offen", "versendet", "geantwortet", "interessiert", "kunde", "kein_interesse"] as const;
+export type KontaktStatus = (typeof KONTAKT_STATUS)[number];
 
 export interface Agent {
   id: string;
@@ -62,6 +66,29 @@ export interface Agent {
   /** Wohin Anfragen bei einem Live-Assistenten gehen sollen (wird im Webhook mitgeschickt). */
   benachrichtigungEmail: string;
   tageslimit: number;
+
+  /* ---- Akquise ---- */
+  quelle: Quelle;
+  /** Google-Places-ID, wenn der Betrieb über die Recherche kam. */
+  placeId: string;
+  /** Postadresse für Brief (aus Google oder dem Impressum). */
+  postadresse: string;
+  bewertung: number | null;
+  bewertungen: number | null;
+  /** CH, DE, AT oder leer – steuert Schreibweise (ss statt ß) und Anrede in Mails. */
+  land: string;
+  /** Inhaber oder Geschäftsführer laut Impressum. */
+  inhaber: string;
+  /** Herr / Frau / leer – für „Grüezi Herr Muster“. */
+  personAnrede: string;
+  mailBetreff: string;
+  /** Persönlicher Einstieg für die Mail (1–2 Sätze, bezogen auf die Website). */
+  mailEinstieg: string;
+  /** Screenshot der Website liegt unter bild/<id>. */
+  screenshot: boolean;
+  kontaktStatus: KontaktStatus;
+  versendetAm: number | null;
+  notiz: string;
 }
 
 export interface Statistik {
@@ -93,6 +120,7 @@ export const BEARBEITBAR: Record<string, number> = {
   betrieb: 120, branche: 120, ort: 120, kurzbeschreibung: 600, assistentName: 60, begruessung: 600,
   logo: 600, icon: 600, telefon: 60, email: 200, adresse: 300, oeffnungszeiten: 600,
   wissen: 30000, buchungslink: 600, benachrichtigungEmail: 200,
+  postadresse: 300, inhaber: 120, personAnrede: 10, mailBetreff: 200, mailEinstieg: 800, notiz: 2000,
 };
 
 export function store() {
@@ -108,7 +136,7 @@ export function heute(): string {
 }
 
 export function heuteLang(): string {
-  return new Intl.DateTimeFormat("de-DE", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  return new Intl.DateTimeFormat("de-CH", { timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
 }
 
 export function leererAgent(id: string, website: string): Agent {
@@ -119,7 +147,16 @@ export function leererAgent(id: string, website: string): Agent {
     betrieb: "", branche: "", ort: "", kurzbeschreibung: "", assistentName: "", anrede: "sie", begruessung: "",
     vorschlaege: [], farbe: "#2563eb", logo: "", icon: "", telefon: "", email: "", adresse: "", oeffnungszeiten: "",
     wissen: "", luecken: [], buchungslink: "", einbettbar: false, benachrichtigungEmail: "", tageslimit: tageslimitStandard(),
+    quelle: "manuell", placeId: "", postadresse: "", bewertung: null, bewertungen: null, land: "", inhaber: "", personAnrede: "",
+    mailBetreff: "", mailEinstieg: "", screenshot: false, kontaktStatus: "offen", versendetAm: null, notiz: "",
   };
+}
+
+/** Ältere Einträge (vor der Akquise-Erweiterung) mit Standardwerten auffüllen. */
+export function vervollstaendige(a: Agent): Agent {
+  const leer = leererAgent(a.id, a.website);
+  delete leer.bauToken;
+  return { ...leer, ...a };
 }
 
 export function tageslimitStandard(): number {
@@ -129,7 +166,8 @@ export function tageslimitStandard(): number {
 
 export async function ladeAgent(id: string): Promise<Agent | null> {
   if (!AGENT_ID.test(id)) return null;
-  return (await store().get(`agent/${id}`, { type: "json" })) as Agent | null;
+  const a = (await store().get(`agent/${id}`, { type: "json" })) as Agent | null;
+  return a ? vervollstaendige(a) : null;
 }
 
 export async function speichereAgent(agent: Agent): Promise<void> {
@@ -141,13 +179,13 @@ export async function alleAgenten(): Promise<Agent[]> {
   const s = store();
   const { blobs } = await s.list({ prefix: "agent/" });
   const agenten = await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" }) as Promise<Agent | null>));
-  return agenten.filter((a): a is Agent => Boolean(a)).sort((a, b) => b.createdAt - a.createdAt);
+  return agenten.filter((a): a is Agent => Boolean(a)).map(vervollstaendige).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function loescheAgent(id: string): Promise<void> {
   const s = store();
   const { blobs } = await s.list({ prefix: `anfrage/${id}/` });
-  await Promise.all([...blobs.map((b) => s.delete(b.key)), s.delete(`agent/${id}`), s.delete(`statistik/${id}`)]);
+  await Promise.all([...blobs.map((b) => s.delete(b.key)), s.delete(`agent/${id}`), s.delete(`statistik/${id}`), s.delete(`bild/${id}`)]);
 }
 
 /* ---------- Statistik ---------- */
@@ -196,6 +234,7 @@ export function oeffentlich(a: Agent) {
     betrieb: a.betrieb, branche: a.branche, ort: a.ort, kurzbeschreibung: a.kurzbeschreibung,
     assistentName: a.assistentName, anrede: a.anrede, begruessung: a.begruessung, vorschlaege: a.vorschlaege,
     farbe: a.farbe, logo: a.logo, icon: a.icon, telefon: a.telefon, buchungslink: a.buchungslink, einbettbar: a.einbettbar,
+    screenshot: a.screenshot, land: a.land,
   };
 }
 
@@ -293,4 +332,50 @@ export function sichererLink(raw: string): string {
   } catch {
     return "";
   }
+}
+
+/* ---------- Domains und Sperrliste ----------
+   Wer „kein Interesse“ sagt oder sich abmeldet, kommt auf die Sperrliste und taucht in keiner Recherche mehr auf. */
+
+export function domainVon(url: string): string {
+  try {
+    return new URL(/^https?:\/\//i.test(url) ? url : "https://" + url).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+export interface Sperre {
+  domain: string;
+  grund: string;
+  zeit: number;
+}
+
+export async function sperre(domain: string, grund: string): Promise<void> {
+  const d = domainVon(domain);
+  if (!d) return;
+  await store().setJSON(`sperre/${d}`, { domain: d, grund: grund.slice(0, 200), zeit: Date.now() } satisfies Sperre);
+}
+
+export async function entsperre(domain: string): Promise<void> {
+  const d = domainVon(domain);
+  if (d) await store().delete(`sperre/${d}`);
+}
+
+export async function ladeSperrliste(): Promise<Sperre[]> {
+  const s = store();
+  const { blobs } = await s.list({ prefix: "sperre/" });
+  const liste = await Promise.all(blobs.map((b) => s.get(b.key, { type: "json" }) as Promise<Sperre | null>));
+  return liste.filter((x): x is Sperre => Boolean(x)).sort((a, b) => b.zeit - a.zeit);
+}
+
+/* ---------- Screenshot ---------- */
+
+export async function speichereBild(id: string, bild: ArrayBuffer): Promise<void> {
+  await store().set(`bild/${id}`, bild);
+}
+
+export async function ladeBild(id: string): Promise<ArrayBuffer | null> {
+  if (!AGENT_ID.test(id)) return null;
+  return (await store().get(`bild/${id}`, { type: "arrayBuffer" })) as ArrayBuffer | null;
 }

@@ -171,41 +171,58 @@ Stimmungsfotos in `assets/bilder/` von [Pexels](https://www.pexels.com) (Pexels-
 
 ## KI-Agenten-Studio (`/agenten/`)
 
-Eigenes System, unabhängig von Seelenwende: KI-Assistenten für die Websites lokaler Betriebe (Handwerk, Fahrschulen, Friseure …), die man als Demo baut, verschickt und dann verkauft.
+Eigenes System, unabhängig von Seelenwende: KI-Assistenten für die Websites von KMU jeder Branche, nach dem Prinzip „zeigen statt erzählen“. Das Studio findet Betriebe, baut für jeden eine fertige Demo auf seiner eigenen Website und bereitet die persönliche Mail vor. Ausgelegt auf die Schweiz (Schreibweise mit „ss“, Anrede „Grüezi“, Fensterkuvert rechts), funktioniert auch für Deutschland und Österreich.
 
-**Ablauf**
+### Ablauf
 
-1. `agenten/index.html` (Studio, mit Schlüssel): Website-Adresse eingeben → **Assistent bauen**. Oder unter „Mehrere Betriebe auf einmal“ eine Liste/CSV (`Website; Ansprechpartner; E-Mail`).
-2. `agenten-bauen-background` liest die Website aus (Startseite plus bis zu 8 Unterseiten wie Leistungen, Kontakt, Preise, Impressum; Logo, Markenfarben, JSON-LD) und Claude baut daraus Wissen, Begrüßung, Vorschlagsfragen, Anrede, Farbe und eine Liste „Was auf der Website fehlt“ (Gesprächsstoff fürs Verkaufen). Dauert meist 1–2 Minuten.
-3. Jeder Assistent hat eine **Demo-Seite** `agenten/demo.html?id=…`: Logo und Farben des Betriebs, Vorschau seiner Website (falls sie sich einbetten lässt), daneben der Chat zum Ausprobieren und unten dein Kontakt mit Terminlink (z. B. Calendly). Im Studio: „Link“ kopiert den Demo-Link, „Text“ eine fertige Nachricht dazu (Vorlage unten im Studio anpassbar), „CSV-Export“ alles für eine Liste.
-4. Der Assistent beantwortet Fragen nur aus dem Wissen (im Studio unter „Wissen“ bearbeitbar) und nimmt **Anfragen** auf (Anliegen, Name, Telefon/Mail, Wunschtermin). Diese landen im Studio unter „Anfragen“ und gehen an den Webhook.
-5. Verkauft: Im Studio unter „Einbauen“ die Script-Zeile kopieren und auf der Website des Betriebs einfügen, Modus auf **Live** stellen. Das Chatfenster erscheint unten rechts (`agenten/widget.js`, Shadow DOM, stört das Design der Seite nicht).
+1. **Recherche** (Studio → Recherche): Branche und Region eingeben, z. B. „Coiffeur“ + „Winterthur“. Google liefert bis zu 20 Treffer pro Seite (Name, Website, Bewertung, Adresse, Telefon). Betriebe ohne Website, schon vorhandene und gesperrte werden ausgeblendet. Auswählen → **Demos bauen**.
+2. **Demo bauen** (`agenten-bauen-background`, 1–2 Minuten pro Betrieb): Website auslesen (Startseite plus bis zu 8 Unterseiten, Logo, Markenfarbe), **Screenshot** der Startseite, und Claude erstellt Wissen, Begrüssung, Vorschlagsfragen, Inhaber laut Impressum, Postadresse, einen Mail-Betreff und einen **persönlichen Einstiegssatz** zur Website sowie „Was auf der Website fehlt“.
+3. **Demo-Seite** `agenten/demo.html?id=…`: der Screenshot seiner echten Website mit deinem Chatfenster darüber, in seinen Farben und mit seinem Logo, zum Ausprobieren. Darunter dein Kontakt mit Terminlink (z. B. Calendly).
+4. **Mail** (Pipeline → „Mail öffnen“): öffnet genau eine fertige Mail in Gmail, Outlook oder dem Mailprogramm (Einstellungen). Du prüfst sie und schickst sie selbst ab; der Betrieb wird als „versendet“ markiert (mit Rückgängig). Vorlage, Betreff und Signatur unter Einstellungen.
+5. **Brief** (Bearbeiten → „Brief drucken“): A4-Brief mit Anschrift fürs Fensterkuvert (rechts für die Schweiz, links für Deutschland), Screenshot mit Chatfenster und QR-Code zur Demo. Drucken oder als PDF speichern, z. B. für Pingen.
+6. **Nachverfolgen**: Status je Betrieb (Offen, Versendet, Geantwortet, Interessiert, Kunde, Kein Interesse). Filter „Bereit zum Versenden“, „Nachfassen fällig“ (5 Tage ohne Reaktion), „Demo geöffnet“. Sobald ein Betrieb seine Demo öffnet, siehst du es im Studio und, mit Webhook, sofort per Make.
+7. **Kein Interesse** setzt die Domain auf die **Sperrliste**: Sie taucht in keiner Recherche mehr auf und kann nicht erneut angelegt werden (Einstellungen → Sperrliste).
+8. **Verkauft**: Bearbeiten → Einbauen → Script-Zeile auf seiner Website einfügen, Modus „Live“, Status „Kunde“. Das Chatfenster (`agenten/widget.js`) erscheint unten rechts und stört das Design der Seite nicht (Shadow DOM).
 
-**Benachrichtigungen (Make, Zapier, n8n …)**: Ist `AGENTEN_WEBHOOK_URL` gesetzt, geht bei jedem Ereignis ein POST mit JSON dorthin:
+### Schweizer Recht (keine Rechtsberatung)
 
-| `ereignis` | wann | dabei |
-|---|---|---|
-| `demo_geoeffnet` | jemand öffnet die Demo-Seite (einmal pro Sitzung, nicht deine eigene Vorschau aus dem Studio) | `aufrufe`, `ersterAufruf` |
-| `gespraech_gestartet` | erste Nachricht in einem neuen Chat | `ersteNachricht` |
-| `anfrage` | der Assistent hat eine Anfrage aufgenommen | `anfrage` (name, telefon, email, anliegen, wunschtermin, notiz, gespraech, modus) |
+- **E-Mail**: Art. 3 Abs. 1 lit. o UWG verbietet Massenwerbung ohne vorherige Einwilligung, auch an Firmen. Als Massenwerbung gilt jeder automatisierte Versand, selbst wenn jede Mail persönlich angeredet ist (Lauterkeitskommission, Entscheid 172/20). Einzelne Mails, die von Hand verschickt werden, fallen nicht darunter. Darum verschickt das Studio **nichts selbst** und öffnet jede Mail einzeln. Immer mit richtigem Absender und Hinweis, wie man ablehnt; jedes „Nein“ auf „Kein Interesse“ setzen. Verstösse sind auf Antrag strafbar (Art. 23 UWG). Die Gerichtspraxis ist nicht ganz einheitlich: bei grossem Volumen kurz anwaltlich prüfen lassen.
+- **Brief**: Werbebriefe an Betriebe brauchen keine Einwilligung. Widersprüche respektieren (Sperrliste).
+- **Datenschutz (revDSG)**: Mail und Brief sagen, woher die Kontaktdaten stammen, und bieten Löschung an. Live-Kunden müssen den Chat in ihrer Datenschutzerklärung nennen (Nachrichten gehen an Netlify und zur KI-Antwort an Anthropic in den USA); dafür mit ihnen einen Auftragsverarbeitungsvertrag abschliessen.
 
-Immer dabei: `agent` (id, betrieb, website, modus, demoLink, kontaktName, kontaktEmail, benachrichtigungEmail). In Make z. B.: Webhook → Router → Gmail an dich bei `demo_geoeffnet`, bei `anfrage` Gmail an `benachrichtigungEmail` und Google-Kalender-Eintrag.
+### Einrichtung
 
-**Variablen in Netlify**
+**Google Places (Recherche):** In der [Google Cloud Console](https://console.cloud.google.com) ein Projekt anlegen, Abrechnung aktivieren, unter „APIs & Dienste“ die **Places API (New)** aktivieren, unter „Anmeldedaten“ einen API-Schlüssel erstellen und ihn auf die Places API (New) beschränken. Als `GOOGLE_PLACES_KEY` in Netlify eintragen. Website, Telefon und Bewertung gehören zur „Enterprise“-Stufe der Text Search; Preise und Gratiskontingent zeigt die Google-Konsole, ein Budget-Alarm dort ist sinnvoll.
+
+**Screenshots:** Konto bei [ScreenshotOne](https://screenshotone.com) (mit Gratiskontingent; blendet Cookie-Banner aus), Access Key als `SCREENSHOTONE_KEY`. Alternativ `MICROLINK_API_KEY`. Ohne Schlüssel wird der Gratiszugang von Microlink versucht, der schnell gesperrt ist; die Demo zeigt dann ein Ersatzbild in den Farben des Betriebs.
 
 | Variable | Inhalt |
 |---|---|
 | `ANTHROPIC_API_KEY` | derselbe Schlüssel wie oben |
 | `AGENTEN_ADMIN_KEY` | langer, zufälliger Schlüssel (mind. 16 Zeichen) fürs Studio |
-| `AGENTEN_WEBHOOK_URL` | optional, Webhook für Benachrichtigungen (siehe oben) |
-| `AGENTEN_ANBIETER_NAME`, `AGENTEN_ANBIETER_TERMINLINK`, `AGENTEN_ANBIETER_EMAIL`, `AGENTEN_ANBIETER_TELEFON` | optional, dein Name und Kontakt auf der Demo-Seite (Terminlink z. B. Calendly) |
-| `AGENTEN_ANBIETER_IMPRESSUM`, `AGENTEN_ANBIETER_DATENSCHUTZ` | Links zu deinem Impressum und deiner Datenschutzerklärung (Fuß der Demo-Seite) |
+| `GOOGLE_PLACES_KEY` | Recherche (siehe oben) |
+| `SCREENSHOTONE_KEY` oder `MICROLINK_API_KEY` | Screenshots (siehe oben) |
+| `AGENTEN_WEBHOOK_URL` | optional, Benachrichtigungen (siehe unten) |
+| `AGENTEN_ANBIETER_NAME`, `AGENTEN_ANBIETER_TERMINLINK`, `AGENTEN_ANBIETER_EMAIL`, `AGENTEN_ANBIETER_TELEFON` | dein Name und Kontakt auf der Demo-Seite (Terminlink z. B. Calendly) |
+| `AGENTEN_ANBIETER_IMPRESSUM`, `AGENTEN_ANBIETER_DATENSCHUTZ` | Links zu deinem Impressum und deiner Datenschutzerklärung (Fuss der Demo-Seite) |
 | `AGENTEN_BASIS_URL` | optional, eigene Domain für Demo-Links (Standard: die Netlify-Adresse) |
 | `AGENTEN_MODEL` | optional, Standard `claude-opus-5-5` |
-| `AGENTEN_TAGESLIMIT` | optional, Nachrichten pro Assistent und Tag (Standard 300, im Studio je Assistent änderbar) |
+| `AGENTEN_TAGESLIMIT` | optional, Chat-Nachrichten pro Assistent und Tag (Standard 300, im Studio je Betrieb änderbar) |
 
-Kosten: Bau eines Assistenten grob 0,05–0,20 $, eine Chat-Nachricht grob 0,01–0,03 $. Das Tageslimit schützt vor Missbrauch des öffentlichen Chats.
+Kosten grob: Demo bauen 0,05–0,20 $ KI plus ein Screenshot, eine Chat-Nachricht 0,01–0,03 $, Google je nach Suchvolumen, Briefversand über Pingen laut deren Preisliste.
 
-**Rechtliches**: Werbe-Mails ohne vorherige Einwilligung sind in Deutschland auch an Betriebe grundsätzlich unzulässig (§ 7 UWG). Das Studio verschickt deshalb nichts selbst, sondern liefert Links, Texte und CSV. Vor dem Live-Gang muss der Betrieb den Chat in seiner Datenschutzerklärung nennen (Nachrichten gehen an Netlify und an Anthropic) und braucht mit dir einen Auftragsverarbeitungsvertrag. Link zur Datenschutzerklärung des Betriebs: `data-datenschutz="…"` an der Script-Zeile.
+### Benachrichtigungen (Make, Zapier, n8n …)
 
-Gespeichert wird in Netlify Blobs (Store `agenten`): Einstellungen, Zähler und Anfragen. Chat-Antworten liegen nur, bis das Chatfenster sie abholt.
+Ist `AGENTEN_WEBHOOK_URL` gesetzt, geht bei jedem Ereignis ein POST mit JSON dorthin:
+
+| `ereignis` | wann | dabei |
+|---|---|---|
+| `demo_geoeffnet` | jemand öffnet die Demo-Seite (einmal pro Sitzung, nicht deine Vorschau aus dem Studio) | `aufrufe`, `ersterAufruf` |
+| `gespraech_gestartet` | erste Nachricht in einem neuen Chat | `ersteNachricht` |
+| `anfrage` | der Assistent hat eine Anfrage aufgenommen | `anfrage` (name, telefon, email, anliegen, wunschtermin, notiz, gespraech, modus) |
+
+Immer dabei: `agent` (id, betrieb, website, modus, demoLink, kontaktName, kontaktEmail, benachrichtigungEmail). In Make z. B.: Webhook → Router → bei `demo_geoeffnet` Push oder Mail an dich („Muster Dach schaut gerade seine Demo an“ – guter Moment zum Anrufen), bei `anfrage` Mail an `benachrichtigungEmail` und Eintrag in Google Kalender.
+
+### Technik
+
+Netlify Functions `agenten-*` (Studio-API `/api/agenten/admin`, öffentlich `/api/agenten/agent`, `/send`, `/status`, `/bild`), Hintergrund-Funktionen für Bau und Chat, Speicher in Netlify Blobs (Store `agenten`: Betriebe, Zähler, Anfragen, Screenshots, Sperrliste). Studio-Einstellungen (Mailprogramm, Vorlage, Signatur) liegen nur im Browser. QR-Codes: `agenten/vendor/qrcode.js` (qrcode-generator, MIT-Lizenz).

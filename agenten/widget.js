@@ -6,8 +6,8 @@
    Optionen (als data-Attribute am Script-Tag):
      data-offen="1"             Fenster beim Laden öffnen
      data-ziel="#chat"          im angegebenen Element anzeigen statt als schwebende Blase
-     data-datenschutz="URL"     Link zur Datenschutzerklärung des Betriebs im Fuß des Fensters
-   Von außen steuerbar: window.KIAssistent.oeffnen() / .schliessen() */
+     data-datenschutz="URL"     Link zur Datenschutzerklärung des Betriebs im Fuss des Fensters
+   Von aussen steuerbar: window.KIAssistent.oeffnen() / .schliessen() */
 (function () {
   "use strict";
   var script = document.currentScript || document.querySelector("script[data-agent]");
@@ -101,6 +101,7 @@
   var ICON_SENDEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
   var host, root, el = {};
+  var T = { schliessen: "Schliessen" };
 
   function baue() {
     host = document.createElement("div");
@@ -114,19 +115,20 @@
       document.body.appendChild(host);
     }
     root = host.attachShadow({ mode: "open" });
+    if (cfg.land === "DE" || cfg.land === "AT") T.schliessen = "Schlie\u00dfen";
     var farbe = /^#[0-9a-f]{6}$/i.test(cfg.farbe) ? cfg.farbe : "#2563eb";
     var sie = cfg.anrede !== "du";
     var initial = esc((cfg.betrieb || "?").trim().charAt(0).toUpperCase());
     root.innerHTML =
       "<style>" + CSS + ":host{--f:" + farbe + ";--ft:" + textFarbe(farbe) + "}</style>" +
       (ziel ? "" :
-        '<div class="gruss" hidden><button type="button" aria-label="Schließen">×</button><span></span></div>' +
+        '<div class="gruss" hidden><button type="button" aria-label="' + T.schliessen + '">×</button><span></span></div>' +
         '<button class="blase" type="button" aria-label="Chat öffnen">' + ICON_CHAT + "</button>") +
       '<section class="fenster" role="dialog" aria-label="Chat mit ' + esc(cfg.assistentName || cfg.betrieb) + '"' + (ziel ? "" : " hidden") + ">" +
         '<header class="kopf"><div class="logo">' + (cfg.logo ? '<img alt="" src="' + esc(cfg.logo) + '">' : "<span>" + initial + "</span>") + "</div>" +
           '<div><div class="name">' + esc(cfg.assistentName || cfg.betrieb || "Assistent") + '</div><div class="sub"><i></i>' + esc(cfg.betrieb || "") + " · KI-Assistent</div></div>" +
           '<button class="knopf neu" type="button" title="Neues Gespräch">Neu</button>' +
-          (ziel ? "" : '<button class="knopf zu" type="button" aria-label="Chat schließen">' + ICON_ZU + "</button>") +
+          (ziel ? "" : '<button class="knopf zu" type="button" aria-label="Chat ' + T.schliessen.toLowerCase() + '">' + ICON_ZU + "</button>") +
         "</header>" +
         '<div class="liste" aria-live="polite"></div>' +
         '<div class="chips"></div>' +
@@ -207,7 +209,7 @@
     offen = true;
     el.fenster.hidden = false;
     if (el.gruss) el.gruss.hidden = true;
-    if (el.blase) { el.blase.innerHTML = ICON_ZU; el.blase.setAttribute("aria-label", "Chat schließen"); }
+    if (el.blase) { el.blase.innerHTML = ICON_ZU; el.blase.setAttribute("aria-label", "Chat " + T.schliessen.toLowerCase()); }
     unten();
     if (!ZIEL || window.innerWidth > 700) setTimeout(function () { el.text.focus(); }, 50);
   }

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Brief</title>
+<style>
+  :root { --f: #2563eb; --ft: #fff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #e5e7eb; color: #111827; font: 10.5pt/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .bedienung { position: sticky; top: 0; z-index: 2; background: #111827; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .bedienung button, .bedienung select { font: inherit; border-radius: 8px; border: 1px solid #4b5563; background: #1f2937; color: #fff; padding: 6px 12px; cursor: pointer; }
+  .bedienung button.voll { background: #4f46e5; border-color: #4f46e5; }
+  .bedienung .rechts { margin-left: auto; opacity: .8; }
+  .blatt { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; position: relative; padding: 0; box-shadow: 0 10px 40px -10px rgba(0,0,0,.3); overflow: hidden; }
+  .absender { position: absolute; left: 22mm; top: 15mm; width: 90mm; font-size: 8.5pt; color: #4b5563; white-space: pre-line; }
+  /* Fenster rechts (Schweizer Standard C5/C4): links 118 mm, oben 50 mm. Fenster links (DIN 5008): links 22 mm, oben 45 mm. */
+  .anschrift { position: absolute; top: 50mm; left: 118mm; width: 80mm; height: 32mm; white-space: pre-line; font-size: 10.5pt; line-height: 1.35; }
+  .anschrift .rueck { font-size: 7pt; color: #6b7280; border-bottom: 0.3pt solid #9ca3af; margin-bottom: 1.5mm; padding-bottom: 0.5mm; white-space: nowrap; overflow: hidden; }
+  body.links .anschrift { left: 22mm; top: 45mm; }
+  .inhalt { position: absolute; left: 22mm; right: 20mm; top: 92mm; }
+  .datum { margin-bottom: 7mm; }
+  .betreff { font-weight: 700; margin-bottom: 6mm; font-size: 11pt; }
+  .inhalt p { margin: 0 0 3.5mm; }
+  .zeigen { display: grid; grid-template-columns: 1fr 34mm; gap: 6mm; align-items: center; margin: 5mm 0 5mm; }
+  .bild { position: relative; border: 0.4pt solid #d1d5db; border-radius: 2mm; overflow: hidden; height: 56mm; background: #f3f4f6; }
+  .bild img.foto { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .bild .ersatz { position: absolute; inset: 0; background: var(--f); color: var(--ft); padding: 8mm; font-size: 14pt; font-weight: 700; }
+  .chat { position: absolute; right: 3mm; bottom: 3mm; width: 46mm; background: #fff; border-radius: 2.5mm; box-shadow: 0 1mm 4mm rgba(0,0,0,.25); overflow: hidden; font-size: 6.5pt; line-height: 1.3; }
+  .chat .kopf { background: var(--f); color: var(--ft); padding: 1.8mm 2.2mm; font-weight: 700; display: flex; gap: 1.5mm; align-items: center; }
+  .chat .kopf img { width: 4.5mm; height: 4.5mm; object-fit: contain; background: #fff; border-radius: 50%; }
+  .chat .msg { margin: 1.8mm 2mm; padding: 1.5mm 2mm; border-radius: 2mm; background: #f3f4f6; }
+  .chat .msg.ich { background: var(--f); color: var(--ft); margin-left: 9mm; }
+  .qr { text-align: center; font-size: 7.5pt; color: #374151; }
+  .qr svg, .qr img { width: 34mm; height: 34mm; display: block; }
+  .link { font-size: 8.5pt; word-break: break-all; color: #374151; }
+  .gruss { margin-top: 4mm; white-space: pre-line; }
+  .fuss { position: absolute; left: 22mm; right: 20mm; bottom: 12mm; font-size: 7.5pt; color: #6b7280; border-top: 0.3pt solid #d1d5db; padding-top: 2mm; }
+  .meldung { max-width: 560px; margin: 60px auto; background: #fff; border-radius: 12px; padding: 24px; text-align: center; }
+  [hidden] { display: none !important; }
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .bedienung { display: none; }
+    .blatt { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="bedienung" id="bedienung" hidden>
+  <button class="voll" type="button" id="drucken">Drucken / als PDF speichern</button>
+  <label>Fenster
+    <select id="fenster"><option value="rechts">rechts (Schweiz)</option><option value="links">links (Deutschland)</option></select>
+  </label>
+  <span class="rechts">Tipp: Im Druckdialog „Ränder: keine“ wählen. Das PDF kannst du auch bei Pingen hochladen.</span>
+</div>
+<div class="meldung" id="meldung">Brief wird vorbereitet …</div>
+
+<div class="blatt" id="blatt" hidden>
+  <div class="absender" id="absender"></div>
+  <div class="anschrift"><div class="rueck" id="rueck"></div><div id="anschrift"></div></div>
+  <div class="inhalt">
+    <div class="datum" id="datum"></div>
+    <div class="betreff" id="betreff"></div>
+    <p id="anrede"></p>
+    <p id="einstieg"></p>
+    <p id="text"></p>
+    <div class="zeigen">
+      <div class="bild" id="bild"></div>
+      <div class="qr"><div id="qr"></div>Mit dem Handy scannen</div>
+    </div>
+    <p class="link" id="link"></p>
+    <p id="schluss"></p>
+    <div class="gruss" id="gruss"></div>
+  </div>
+  <div class="fuss" id="fuss"></div>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.getElementById(s); };
+  function lies(k, s) { try { return (s || localStorage).getItem(k) || ""; } catch (e) { return ""; } }
+  function meldung(t) { $("meldung").hidden = false; $("meldung").textContent = t; }
+  function textFarbe(hex) {
+    var h = hex.replace("#", "");
+    var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.45 ? "#111827" : "#ffffff";
+  }
+
+  var id = new URLSearchParams(location.search).get("id") || "";
+  var schluessel = lies("agenten-studio:schluessel") || lies("agenten-studio:schluessel", sessionStorage);
+  if (!schluessel) return meldung("Bitte zuerst im Studio anmelden und den Brief von dort öffnen.");
+  if (!/^[A-Za-z0-9_-]{10,16}$/.test(id)) return meldung("Ungültiger Link.");
+
+  $("fenster").addEventListener("change", function () { document.body.classList.toggle("links", this.value === "links"); });
+  $("drucken").addEventListener("click", function () { window.print(); });
+
+  fetch("/api/agenten/admin", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + schluessel },
+    body: JSON.stringify({ aktion: "holen", id: id }),
+  })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Fehler"); return d; }); })
+    .then(function (d) {
+      var a = d.agent;
+      if (a.status !== "fertig") return meldung("Die Demo ist noch nicht fertig.");
+      if (!a.postadresse) return meldung("Keine Postadresse hinterlegt. Bitte im Studio unter „Bearbeiten“ ergänzen.");
+      var farbe = /^#[0-9a-f]{6}$/i.test(a.farbe) ? a.farbe : "#2563eb";
+      document.documentElement.style.setProperty("--f", farbe);
+      document.documentElement.style.setProperty("--ft", textFarbe(farbe));
+      var ch = a.land !== "DE" && a.land !== "AT";
+      if (!ch) { $("fenster").value = "links"; document.body.classList.add("links"); }
+      var betrieb = a.betrieb || "Ihr Betrieb";
+      var signatur = lies("agenten-studio:signatur");
+      var ichName = lies("agenten-studio:ichname") || signatur.split("\n")[0] || "";
+
+      document.title = "Brief an " + betrieb;
+      $("absender").textContent = signatur.split("\n").filter(Boolean).join(" · ");
+      $("rueck").textContent = signatur.split("\n").filter(Boolean).slice(0, 2).join(", ");
+      var anschrift = a.postadresse.split("\n").map(function (z) { return z.trim(); }).filter(Boolean);
+      if (a.kontaktName && anschrift.length && anschrift.join(" ").indexOf(a.kontaktName) < 0) {
+        anschrift.splice(1, 0, (a.personAnrede ? a.personAnrede + " " : "") + a.kontaktName);
+      }
+      $("anschrift").textContent = anschrift.join("\n");
+      $("datum").textContent = new Date().toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric" });
+      $("betreff").textContent = a.mailBetreff || "Ein KI-Assistent für die Website von " + betrieb;
+
+      var gruss = ch ? "Grüezi" : "Guten Tag";
+      var name = (a.kontaktName || "").trim();
+      var nachname = name.split(/\s+/).slice(-1)[0];
+      $("anrede").textContent = name ? (a.personAnrede ? (ch ? "Grüezi " : "Sehr geehrte" + (a.personAnrede === "Herr" ? "r " : " ")) + a.personAnrede + " " + nachname + "," : gruss + " " + name + ",") : (ch ? "Grüezi," : "Sehr geehrte Damen und Herren,");
+      $("einstieg").textContent = a.mailEinstieg || "ich habe mir die Website von " + betrieb + " angesehen.";
+      $("text").textContent = "Ich habe deshalb einen KI-Assistenten für Ihre Website gebaut. Er kennt Ihre Leistungen, beantwortet Fragen Ihrer Kunden rund um die Uhr und nimmt Anfragen und Terminwünsche direkt für Sie auf. So sähe er auf Ihrer Website aus. Sie können ihn sofort ausprobieren:";
+      $("link").textContent = d.demoLink;
+      $("schluss").textContent = "Wenn er Ihnen gefällt, richte ich ihn auf Ihrer Website ein und passe ihn an Ihre Abläufe an. Über eine kurze Rückmeldung freue ich mich.";
+      $("gruss").textContent = (ch ? "Freundliche Grüsse" : "Mit freundlichen Grüßen") + "\n\n\n" + (signatur ? signatur.split("\n").filter(Boolean).slice(0, 2).join("\n") : ichName);
+      $("fuss").textContent = "Ihre Adresse stammt aus öffentlich zugänglichen Angaben (Website bzw. Google-Eintrag). Kein Interesse? Eine kurze Nachricht genügt, dann melde ich mich nicht mehr und lösche Ihre Angaben.";
+
+      // Bild: Screenshot der Website mit angedeutetem Chatfenster.
+      var bild = $("bild");
+      if (a.screenshot) {
+        var img = new Image();
+        img.className = "foto";
+        img.alt = "";
+        img.src = "/api/agenten/bild?id=" + encodeURIComponent(a.id);
+        bild.appendChild(img);
+      } else {
+        var ersatz = document.createElement("div");
+        ersatz.className = "ersatz";
+        ersatz.textContent = betrieb;
+        bild.appendChild(ersatz);
+      }
+      var chat = document.createElement("div");
+      chat.className = "chat";
+      var kopf = document.createElement("div");
+      kopf.className = "kopf";
+      if (a.logo) { var l = new Image(); l.src = a.logo; l.alt = ""; l.onerror = function () { l.remove(); }; kopf.appendChild(l); }
+      kopf.appendChild(document.createTextNode(a.assistentName || betrieb));
+      chat.appendChild(kopf);
+      var m1 = document.createElement("div"); m1.className = "msg"; m1.textContent = a.begruessung || "Grüezi! Wie kann ich helfen?";
+      var m2 = document.createElement("div"); m2.className = "msg ich"; m2.textContent = (a.vorschlaege && a.vorschlaege[0]) || "Haben Sie Samstag Zeit?";
+      chat.appendChild(m1);
+      chat.appendChild(m2);
+      bild.appendChild(chat);
+
+      var qr = qrcode(0, "M");
+      qr.addData(d.demoLink);
+      qr.make();
+      $("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+
+      $("meldung").hidden = true;
+      $("bedienung").hidden = false;
+      $("blatt").hidden = false;
+    })
+    .catch(function (err) { meldung(err.message); });
+})();
+</script>
+</body>
+</html>

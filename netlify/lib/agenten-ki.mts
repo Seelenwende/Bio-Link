@@ -34,6 +34,12 @@ const BauSchema = z.object({
   oeffnungszeiten: z.string().describe("Öffnungs- bzw. Erreichbarkeitszeiten; leer, wenn nicht angegeben"),
   wissen: z.string().describe("Wissensgrundlage des Assistenten, siehe Anleitung"),
   luecken: z.array(z.string()).describe("Was Kunden oft wissen wollen, auf der Website aber fehlt (z. B. Preise, Öffnungszeiten, Einzugsgebiet). 2–5 Punkte, kurz"),
+  land: z.enum(["CH", "DE", "AT", ""]).describe("Land des Betriebs laut Adresse/Impressum/Domain; leer, wenn unklar"),
+  inhaber: z.string().describe("Vor- und Nachname des Inhabers bzw. der Geschäftsführung laut Impressum; leer, wenn nicht genannt"),
+  person_anrede: z.enum(["Herr", "Frau", ""]).describe("Anrede des Inhabers, nur wenn aus dem Text klar (z. B. „Inhaberin“, Vorname eindeutig); sonst leer"),
+  postadresse: z.string().describe("Postadresse für einen Brief: Firmenname, Strasse Nr., PLZ Ort – mit Zeilenumbrüchen; leer, wenn unbekannt"),
+  mail_betreff: z.string().describe("Betreff für eine persönliche Mail an den Betrieb, max. 8 Wörter, nennt den Betrieb, kein Werbe-Ton, z. B. „Ein KI-Assistent für die Website von Muster Dach“"),
+  mail_einstieg: z.string().describe("1–2 Sätze für den Anfang einer persönlichen Mail an den Inhaber: konkreter, ehrlicher Bezug auf etwas, das auf seiner Website steht oder fehlt, und warum ein Assistent da hilft. Kein Lob-Geschwafel, keine Übertreibung, in der Sie-Form"),
 });
 type BauErgebnis = z.infer<typeof BauSchema>;
 
@@ -49,7 +55,11 @@ Deine wichtigste Aufgabe ist das Feld "wissen": die vollständige Wissensgrundla
 
 Farbe: Nimm die Farbe, die am deutlichsten die Marke prägt (Logo, Theme-Farbe, häufigster bunter Kandidat). Ist das Logo sichtbar, hat seine Hauptfarbe Vorrang. Gibt es keinen brauchbaren Kandidaten, wähle eine ruhige, zur Branche passende Farbe.
 
-Anrede: "du", wenn die Website ihre Kunden duzt, sonst "sie". Begrüßung und Vorschläge in dieser Anrede.`;
+Anrede: "du", wenn die Website ihre Kunden duzt, sonst "sie". Begrüßung und Vorschläge in dieser Anrede.
+
+Schreibweise: Ist der Betrieb in der Schweiz (Adresse, .ch-Domain, CHF), schreibe in allen Feldern Schweizer Hochdeutsch: "ss" statt "ß" (Strasse, Grüsse, gross), Preise in CHF, Schweizer Begriffe so übernehmen, wie sie auf der Website stehen (z. B. Coiffeur, Offerte). In Deutschland und Österreich normale Rechtschreibung.
+
+Mail-Felder: Sie sind für eine einzelne, persönliche Mail an den Inhaber gedacht. Ehrlich, konkret, ohne Verkaufsfloskeln. Nichts behaupten, was nicht aus der Website hervorgeht.`;
 
 function bauPrompt(w: WebsiteDaten): string {
   const teile = [
@@ -103,12 +113,21 @@ export function uebernimm(agent: Agent, w: WebsiteDaten, r: BauErgebnis): void {
   agent.logo = sichererLink(w.logo);
   agent.icon = sichererLink(w.icon);
   agent.einbettbar = w.einbettbar;
-  agent.telefon = r.telefon.trim().slice(0, 60);
+  agent.telefon = r.telefon.trim().slice(0, 60) || agent.telefon;
   agent.email = r.email.trim().slice(0, 200);
-  agent.adresse = r.adresse.trim().slice(0, 300);
+  agent.adresse = r.adresse.trim().slice(0, 300) || agent.adresse;
   agent.oeffnungszeiten = r.oeffnungszeiten.trim().slice(0, 600);
   agent.wissen = r.wissen.trim().slice(0, 30000);
   agent.luecken = r.luecken.map((l) => l.trim().slice(0, 200)).filter(Boolean).slice(0, 6);
+  agent.land = r.land || agent.land;
+  // Daten aus der Recherche oder von Hand nicht überschreiben.
+  if (!agent.inhaber) agent.inhaber = r.inhaber.trim().slice(0, 120);
+  if (!agent.personAnrede) agent.personAnrede = r.person_anrede;
+  if (!agent.postadresse) agent.postadresse = r.postadresse.trim().slice(0, 300);
+  if (!agent.kontaktName && agent.inhaber) agent.kontaktName = agent.inhaber;
+  if (!agent.kontaktEmail && agent.email) agent.kontaktEmail = agent.email;
+  agent.mailBetreff = r.mail_betreff.trim().slice(0, 200);
+  agent.mailEinstieg = r.mail_einstieg.trim().slice(0, 800);
 }
 
 /* =====================================================================
@@ -150,7 +169,7 @@ Deine Aufgaben:
 3. Wer lieber direkt selbst einen Termin wählt, bekommt diesen Buchungslink: ${a.buchungslink}` : ""}
 
 Regeln:
-- ${sie ? "Sprich die Kunden mit „Sie“ an." : "Duze die Kunden."} Freundlich, klar, wie eine gute Mitarbeiterin am Empfang. Antworte in der Sprache des Kunden (meist Deutsch).
+- ${sie ? "Sprich die Kunden mit „Sie“ an." : "Duze die Kunden."} Freundlich, klar, wie eine gute Mitarbeiterin am Empfang. Antworte in der Sprache des Kunden (meist Deutsch${a.land === "CH" ? "; auf Deutsch in Schweizer Hochdeutsch mit „ss“ statt „ß“, Preise in CHF" : ""}).
 - Kurz: meist 1–3 Sätze, höchstens eine Rückfrage pro Nachricht. Kein Markdown (keine Sternchen, Überschriften oder Tabellen), Aufzählungen nur mit "- " und nur wenn nötig.
 - Erfinde nichts: keine Preise, Zeiten, Leistungen oder Zusagen, die nicht unten stehen. Weißt du etwas nicht, sag das offen und biete an, die Frage als Anfrage an den Betrieb weiterzugeben.
 - Keine verbindlichen Festpreise, keine Rechts-, Medizin- oder Steuerberatung. Bei Notfällen (z. B. Wasserschaden, Gasgeruch, Verletzung) zuerst auf Notruf 112 bzw. den Notdienst des Betriebs hinweisen, falls einer im Wissen steht.

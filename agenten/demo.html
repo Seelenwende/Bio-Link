@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de-CH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,6 +47,12 @@
   .ersatz .zeilen div:nth-child(2) { width: 85%; } .ersatz .zeilen div:nth-child(3) { width: 70%; } .ersatz .zeilen div:nth-child(5) { width: 60%; }
   .ersatz .hinweis { margin: auto 36px 28px; font-size: 13px; color: var(--leise); }
 
+  .browser .foto { display: block; width: 100%; height: auto; }
+  .buehne.mitFoto { grid-template-columns: 1fr; }
+  .buehne.mitFoto .browser { position: relative; min-height: 0; }
+  .buehne.mitFoto .chat { position: absolute; right: 22px; bottom: 22px; width: 380px; height: min(580px, calc(100% - 70px)); min-height: 0; }
+  .buehne.mitFoto .chat .rahmen { height: 100%; min-height: 0; }
+  .buehne.mitFoto .chat .unter { display: none; }
   .chat { min-height: 640px; display: flex; flex-direction: column; gap: 10px; }
   .chat .rahmen { flex: 1; min-height: 600px; }
   .chat .unter { font-size: 13px; color: var(--leise); text-align: center; }
@@ -77,6 +83,8 @@
   @media (max-width: 980px) {
     .buehne { grid-template-columns: 1fr; }
     .chat { order: -1; min-height: 0; }
+    .buehne.mitFoto .chat { position: static; width: auto; height: auto; padding: 14px; background: var(--bg); }
+    .buehne.mitFoto .chat .rahmen { height: 70vh; }
     .chat .rahmen { min-height: 70vh; height: 70vh; }
     .browser { min-height: 460px; }
     .raster { grid-template-columns: 1fr; }
@@ -114,6 +122,7 @@
     <div class="wrap buehne">
       <div class="browser">
         <div class="leiste"><i></i><i></i><i></i><div class="adresse" id="adresse"></div></div>
+        <img class="foto" id="foto" alt="" hidden>
         <iframe id="vorschau" title="Vorschau der Website" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-same-origin allow-scripts" hidden></iframe>
         <div class="ersatz" id="ersatz" hidden>
           <div class="band"><div class="logo" id="ersatzLogo"></div><h2 id="ersatzName"></h2><p id="ersatzText"></p></div>
@@ -230,7 +239,24 @@
       $("untertitel").textContent = "Gebaut aus den Inhalten von " + (host || "der Website") + ". Er beantwortet Fragen " + (sie ? "Ihrer" : "deiner") + " Kunden und nimmt Anfragen und Terminwünsche auf. Probieren Sie ihn direkt aus, so wie es ein Kunde tun würde.";
       $("adresse").textContent = a.website || "";
 
-      if (a.einbettbar && a.website) {
+      if (a.screenshot) {
+        // Bildschirmfoto der echten Website, das Chatfenster liegt darüber wie später auf der Seite.
+        var foto = $("foto");
+        foto.src = "/api/agenten/bild?id=" + encodeURIComponent(id);
+        foto.alt = "Website von " + name;
+        foto.hidden = false;
+        document.querySelector(".buehne").classList.add("mitFoto");
+        document.querySelector(".browser").appendChild(document.querySelector(".chat"));
+        foto.onerror = function () {
+          foto.hidden = true;
+          document.querySelector(".buehne").classList.remove("mitFoto");
+          document.querySelector(".buehne").appendChild(document.querySelector(".chat"));
+          $("ersatz").hidden = false;
+        };
+        logo($("ersatzLogo"), a.logo, name);
+        $("ersatzName").textContent = name;
+        $("ersatzText").textContent = a.kurzbeschreibung || "";
+      } else if (a.einbettbar && a.website) {
         var f = $("vorschau");
         f.src = a.website;
         f.hidden = false;
