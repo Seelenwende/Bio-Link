@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/functions";
-import { AGENT_ID, anbieter, cors, ladeAgent, melde, oeffentlich, preflight, zaehle } from "../lib/agenten.mts";
+import { AGENT_ID, anbieter, cors, demoLink, ladeAgent, melde, oeffentlich, preflight, zaehle } from "../lib/agenten.mts";
+import { meldeDemoGeoeffnet } from "../lib/agenten-mail.mts";
 
 /* Öffentlich (auch von fremden Websites aus):
    GET  /api/agenten/agent?id=…                              → Aussehen und Begrüßung fürs Chatfenster
@@ -25,7 +26,10 @@ export default async (req: Request, _context: Context) => {
       s.aufrufe += 1;
       s.letzterAufruf = Date.now();
     });
-    await melde(req, "demo_geoeffnet", agent, { aufrufe: vorher.aufrufe, ersterAufruf: vorher.aufrufe === 1 });
+    await Promise.all([
+      melde(req, "demo_geoeffnet", agent, { aufrufe: vorher.aufrufe, ersterAufruf: vorher.aufrufe === 1 }),
+      meldeDemoGeoeffnet(agent, vorher.aufrufe, demoLink(req, id)),
+    ]);
     return cors({ ok: true });
   }
 

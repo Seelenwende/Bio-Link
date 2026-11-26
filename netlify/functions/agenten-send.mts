@@ -1,5 +1,5 @@
 import type { Config, Context } from "@netlify/functions";
-import { AGENT_ID, cors, isKiConfigured, ladeAgent, ladeStatistik, melde, nachrichtenHeute, preflight, store, zaehle } from "../lib/agenten.mts";
+import { AGENT_ID, cors, isKiConfigured, ladeAgent, ladeStatistik, melde, monat, nachrichtenHeute, preflight, store, zaehle } from "../lib/agenten.mts";
 import { parseTurns } from "../lib/agenten-ki.mts";
 
 /* Nimmt eine Kundennachricht an, prüft das Tageskontingent und startet die Antwort im Hintergrund.
@@ -40,6 +40,11 @@ export default async (req: Request, _context: Context) => {
     s.tagNachrichten += 1;
     s.letzteAktivitaet = Date.now();
     if (neuesGespraech) s.gespraeche += 1;
+    const m = monat();
+    s.monate = s.monate ?? {};
+    s.monate[m] = s.monate[m] ?? { gespraeche: 0, nachrichten: 0 };
+    s.monate[m].nachrichten += 1;
+    if (neuesGespraech) s.monate[m].gespraeche += 1;
   });
   if (neuesGespraech) {
     const erste = typeof turns[0].content === "string" ? turns[0].content : "";

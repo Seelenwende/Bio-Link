@@ -1,13 +1,14 @@
 import type { Config, Context } from "@netlify/functions";
 import { json } from "../lib/common.mts";
 import {
-  type Agent, BEARBEITBAR, KONTAKT_STATUS, type KontaktStatus, alleAgenten, checkStudioKey, demoLink, domainVon, entsperre,
+  type Agent, BEARBEITBAR, KONTAKT_STATUS, aufbewahrungTage, type KontaktStatus, alleAgenten, checkStudioKey, demoLink, domainVon, entsperre,
   hexFarbe, isKiConfigured, ladeAgent, ladeAnfragen, ladeSperrliste, ladeStatistik, leererAgent, loescheAgent, nachrichtenHeute,
-  neueId, sichererLink, speichereAgent, sperre,
+  neueId, neuerPortalZugang, portalLink, sichererLink, speichereAgent, sperre, sperrePortal,
 } from "../lib/agenten.mts";
 import { WebsiteError, normalisiereUrl } from "../lib/agenten-website.mts";
 import { RechercheError, isRechercheConfigured, sucheBetriebe } from "../lib/agenten-recherche.mts";
 import { branchenFuersStudio, istBranche } from "../lib/agenten-branchen.mts";
+import { isMailConfigured, istEmail, meineEmail, sendeTestmail } from "../lib/agenten-mail.mts";
 
 /* Das Studio (agenten/index.html) und Automationen (z. B. Make) sprechen hierüber.
    Header: Authorization: Bearer <AGENTEN_ADMIN_KEY>
@@ -24,7 +25,12 @@ import { branchenFuersStudio, istBranche } from "../lib/agenten-branchen.mts";
    { "aktion": "suche", "begriff": "Coiffeur", "region": "Winterthur", "land": "CH", "seite": "<nextPageToken>" }
    { "aktion": "uebernehmen", "funde": [ … Treffer aus "suche", optional mit "branchenId" … ] }   (höchstens 25)
    { "aktion": "status", "id": "…", "kontaktStatus": "versendet" | "geantwortet" | "interessiert" | "kunde" | "kein_interesse" | "offen" }
-   { "aktion": "sperrliste" } · { "aktion": "sperren", "domain": "…", "grund": "…" } · { "aktion": "entsperren", "domain": "…" } */
+   { "aktion": "sperrliste" } · { "aktion": "sperren", "domain": "…", "grund": "…" } · { "aktion": "entsperren", "domain": "…" }
+
+   Kunden:
+   { "aktion": "portal_erstellen", "id": "…" } → { link }  (neuer Link, der alte wird ungültig)
+   { "aktion": "portal_sperren", "id": "…" }
+   { "aktion": "testmail", "id": "…" }                      (an „Anfragen schicken an“) */
 
 const MAX_MASSEN = 25;
 
@@ -87,7 +93,7 @@ function zusammenfassung(req: Request, a: Agent) {
     quelle: a.quelle, land: a.land, inhaber: a.inhaber, personAnrede: a.personAnrede, telefon: a.telefon, email: a.email,
     postadresse: a.postadresse, bewertung: a.bewertung, bewertungen: a.bewertungen, screenshot: a.screenshot,
     mailBetreff: a.mailBetreff, mailEinstieg: a.mailEinstieg, kontaktStatus: a.kontaktStatus, versendetAm: a.versendetAm,
-    branchenId: a.branchenId,
+    branchenId: a.branchenId, portalAktiv: a.portalAktiv, benachrichtigungEmail: a.benachrichtigungEmail,
   };
 }
 
@@ -98,7 +104,7 @@ function screenshotDienst(): string {
 }
 
 function ohneToken(a: Agent) {
-  const { bauToken: _t, ...rest } = a;
+  const { bauToken: _t, portalHash: _p, ...rest } = a;
   return rest;
 }
 
@@ -118,6 +124,7 @@ export default async (req: Request, _context: Context) => {
         return json({
           agenten: mitZahlen, kiBereit: isKiConfigured(), webhook: Boolean(Netlify.env.get("AGENTEN_WEBHOOK_URL")),
           recherche: isRechercheConfigured(), screenshot: screenshotDienst(), branchen: branchenFuersStudio(),
+          mail: isMailConfigured(), meineEmail: Boolean(meineEmail()),
         });
       }
 
@@ -146,7 +153,11 @@ export default async (req: Request, _context: Context) => {
         const agent = await ladeAgent(id);
         if (!agent) return json({ error: "Diesen Assistenten gibt es nicht." }, 404);
         const statistik = await ladeStatistik(id);
-        return json({ agent: ohneToken(agent), demoLink: demoLink(req, id), statistik: { ...statistik, heute: nachrichtenHeute(statistik) }, anfragen: await ladeAnfragen(id) });
+        return json({
+          agent: ohneToken(agent), demoLink: demoLink(req, id), portalLink: portalLink(req), mail: isMailConfigured(),
+          aufbewahrungTage: aufbewahrungTage(),
+          statistik: { ...statistik, heute: nachrichtenHeute(statistik) }, anfragen: await ladeAnfragen(id),
+        });
       }
 
       case "speichern": {
@@ -248,6 +259,30 @@ export default async (req: Request, _context: Context) => {
       case "entsperren": {
         await entsperre(text(body.domain, 300));
         return json({ ok: true });
+      }
+
+      case "portal_erstellen": {
+        const agent = await ladeAgent(id);
+        if (!agent) return json({ error: "Diesen Assistenten gibt es nicht." }, 404);
+        const token = await neuerPortalZugang(agent);
+        return json({ link: portalLink(req, token) });
+      }
+
+      case "portal_sperren": {
+        const agent = await ladeAgent(id);
+        if (!agent) return json({ error: "Diesen Assistenten gibt es nicht." }, 404);
+        await sperrePortal(agent);
+        return json({ ok: true });
+      }
+
+      case "testmail": {
+        const agent = await ladeAgent(id);
+        if (!agent) return json({ error: "Diesen Assistenten gibt es nicht." }, 404);
+        if (!isMailConfigured()) return json({ error: "Mailversand ist nicht eingerichtet: RESEND_API_KEY und AGENTEN_MAIL_VON in Netlify eintragen." }, 503);
+        const an = text(body.an, 200) || agent.benachrichtigungEmail;
+        if (!istEmail(an)) return json({ error: "Bitte zuerst „Anfragen schicken an“ mit einer gültigen Mail-Adresse ausfüllen und speichern." }, 400);
+        if (!(await sendeTestmail(agent, an))) return json({ error: "Die Testmail konnte nicht verschickt werden. Absender-Domain bei Resend bestätigt?" }, 502);
+        return json({ ok: true, an });
       }
 
       case "loeschen": {

@@ -95,6 +95,10 @@ export interface Agent {
   branchenId: string;
   /** Beispielgespräch für die Demo-Seite, von Claude passend zum Betrieb geschrieben. */
   beispiel: { rolle: "kunde" | "assistent"; text: string }[];
+
+  /** Kundenportal: Hash des Zugangsschlüssels (der Schlüssel selbst wird nie gespeichert). */
+  portalHash?: string;
+  portalAktiv: boolean;
 }
 
 export interface Statistik {
@@ -106,6 +110,8 @@ export interface Statistik {
   letzteAktivitaet: number | null;
   tag: string;
   tagNachrichten: number;
+  /** Pro Monat ("2026-11"): Gespräche und Nachrichten – fürs Kundenportal. */
+  monate?: Record<string, { gespraeche: number; nachrichten: number }>;
 }
 
 export interface Anfrage {
@@ -118,6 +124,8 @@ export interface Anfrage {
   wunschtermin: string;
   notiz: string;
   gespraech: string;
+  /** Vom Betrieb im Kundenportal als erledigt markiert. */
+  erledigt?: boolean;
 }
 
 /** Textfelder, die das Studio direkt bearbeiten darf, mit Höchstlänge (Website, Farbe, Anrede, Modus … prüft agenten-admin eigens). */
@@ -155,7 +163,7 @@ export function leererAgent(id: string, website: string): Agent {
     wissen: "", luecken: [], buchungslink: "", einbettbar: false, benachrichtigungEmail: "", tageslimit: tageslimitStandard(),
     quelle: "manuell", placeId: "", postadresse: "", bewertung: null, bewertungen: null, land: "", inhaber: "", personAnrede: "",
     mailBetreff: "", mailEinstieg: "", screenshot: false, kontaktStatus: "offen", versendetAm: null, notiz: "",
-    branchenId: "", beispiel: [],
+    branchenId: "", beispiel: [], portalAktiv: false,
   };
 }
 
@@ -191,6 +199,8 @@ export async function alleAgenten(): Promise<Agent[]> {
 
 export async function loescheAgent(id: string): Promise<void> {
   const s = store();
+  const agent = (await s.get(`agent/${id}`, { type: "json" })) as Agent | null;
+  if (agent?.portalHash) await s.delete(`portal/${agent.portalHash}`);
   const { blobs } = await s.list({ prefix: `anfrage/${id}/` });
   await Promise.all([...blobs.map((b) => s.delete(b.key)), s.delete(`agent/${id}`), s.delete(`statistik/${id}`), s.delete(`bild/${id}`)]);
 }
@@ -225,12 +235,85 @@ export async function speichereAnfrage(id: string, anfrage: Anfrage): Promise<vo
   await store().setJSON(key, anfrage);
 }
 
-export async function ladeAnfragen(id: string, max = 50): Promise<Anfrage[]> {
+export function aufbewahrungTage(): number {
+  const n = Number(Netlify.env.get("AGENTEN_AUFBEWAHRUNG_TAGE"));
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 365;
+}
+
+/** Neueste Anfragen zuerst, mit ihrem Schlüssel. Anfragen älter als die Aufbewahrungsfrist werden dabei gelöscht. */
+export async function ladeAnfragen(id: string, max = 50): Promise<(Anfrage & { schluessel: string })[]> {
   const s = store();
   const { blobs } = await s.list({ prefix: `anfrage/${id}/` });
-  const neueste = blobs.map((b) => b.key).sort().reverse().slice(0, max);
-  const liste = await Promise.all(neueste.map((k) => s.get(k, { type: "json" }) as Promise<Anfrage | null>));
-  return liste.filter((a): a is Anfrage => Boolean(a));
+  const grenze = Date.now() - aufbewahrungTage() * 864e5;
+  const keys = blobs.map((b) => b.key).sort().reverse();
+  const alt = keys.filter((k) => Number(k.split("/")[2]?.split("-")[0]) < grenze);
+  if (alt.length) await Promise.all(alt.map((k) => s.delete(k)));
+  const neueste = keys.filter((k) => !alt.includes(k)).slice(0, max);
+  const liste = await Promise.all(neueste.map(async (k) => {
+    const a = (await s.get(k, { type: "json" })) as Anfrage | null;
+    return a ? { ...a, schluessel: k.split("/").slice(2).join("/") } : null;
+  }));
+  return liste.filter((a): a is Anfrage & { schluessel: string } => Boolean(a));
+}
+
+const ANFRAGE_SCHLUESSEL = /^\d{14}-[0-9a-f]{6}$/;
+
+export async function setzeErledigt(id: string, schluessel: string, erledigt: boolean): Promise<boolean> {
+  if (!ANFRAGE_SCHLUESSEL.test(schluessel)) return false;
+  const s = store();
+  const key = `anfrage/${id}/${schluessel}`;
+  const a = (await s.get(key, { type: "json" })) as Anfrage | null;
+  if (!a) return false;
+  await s.setJSON(key, { ...a, erledigt });
+  return true;
+}
+
+export async function loescheAnfrage(id: string, schluessel: string): Promise<boolean> {
+  if (!ANFRAGE_SCHLUESSEL.test(schluessel)) return false;
+  await store().delete(`anfrage/${id}/${schluessel}`);
+  return true;
+}
+
+/* ---------- Kundenportal ---------- */
+
+function portalSha(token: string): string {
+  return createHash("sha256").update(token.trim()).digest("hex");
+}
+
+/** Erstellt einen neuen Zugang (der alte wird ungültig) und gibt den Schlüssel einmalig zurück. */
+export async function neuerPortalZugang(agent: Agent): Promise<string> {
+  const s = store();
+  if (agent.portalHash) await s.delete(`portal/${agent.portalHash}`);
+  const token = randomBytes(24).toString("base64url");
+  agent.portalHash = portalSha(token);
+  agent.portalAktiv = true;
+  await s.setJSON(`portal/${agent.portalHash}`, { id: agent.id });
+  await speichereAgent(agent);
+  return token;
+}
+
+export async function sperrePortal(agent: Agent): Promise<void> {
+  if (agent.portalHash) await store().delete(`portal/${agent.portalHash}`);
+  delete agent.portalHash;
+  agent.portalAktiv = false;
+  await speichereAgent(agent);
+}
+
+export async function agentFuerPortal(token: unknown): Promise<Agent | null> {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{32}$/.test(token)) return null;
+  const eintrag = (await store().get(`portal/${portalSha(token)}`, { type: "json" })) as { id?: string } | null;
+  if (!eintrag?.id) return null;
+  const agent = await ladeAgent(eintrag.id);
+  return agent?.portalAktiv && agent.portalHash === portalSha(token) ? agent : null;
+}
+
+export function portalLink(req: Request, token = ""): string {
+  const basis = Netlify.env.get("AGENTEN_BASIS_URL") || new URL(req.url).origin;
+  return `${basis.replace(/\/$/, "")}/agenten/portal.html${token ? `#t=${token}` : ""}`;
+}
+
+export function monat(): string {
+  return heute().slice(0, 7);
 }
 
 /* ---------- Öffentliche Sicht (Chatfenster, Demo-Seite) ---------- */

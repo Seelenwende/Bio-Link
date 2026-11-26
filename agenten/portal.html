@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Ihre Anfragen</title>
+<style>
+  :root {
+    --f: #4f46e5; --ft: #fff;
+    --bg: #f5f6f8; --karte: #fff; --text: #0f172a; --leise: #5b6475; --linie: #e3e6eb; --feld: #fff;
+    --gut: #047857; --gut-bg: #ecfdf5; --rot: #b91c1c; --rot-bg: #fef2f2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0d12; --karte: #141821; --text: #e8ebf1; --leise: #9aa3b2; --linie: #262c38; --feld: #0f131a; --gut: #34d399; --gut-bg: #0f2a22; --rot: #f87171; --rot-bg: #2a1414; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header { background: var(--karte); border-bottom: 1px solid var(--linie); border-top: 4px solid var(--f); }
+  header .wrap { display: flex; align-items: center; gap: 14px; min-height: 68px; }
+  .logo { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid var(--linie); display: grid; place-items: center; overflow: hidden; font-weight: 700; color: #334155; flex: none; }
+  .logo img { max-width: 86%; max-height: 86%; object-fit: contain; }
+  header b { display: block; font-size: 16px; }
+  header small { color: var(--leise); }
+  header .rechts { margin-left: auto; display: flex; gap: 8px; }
+  main { display: grid; gap: 18px; }
+  main.wrap { padding-top: 22px; padding-bottom: 60px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 20px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  .leise { color: var(--leise); }
+  .klein { font-size: 13px; }
+  .zahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .zahl { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 14px 16px; }
+  .zahl b { display: block; font-size: 24px; letter-spacing: -0.02em; }
+  .zahl span { font-size: 13px; color: var(--leise); }
+  .werkzeug { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .werkzeug h2 { margin: 0; }
+  .tabs { display: inline-flex; border: 1px solid var(--linie); border-radius: 10px; overflow: hidden; margin-left: auto; }
+  .tabs button { border: 0; background: var(--karte); color: var(--leise); font: inherit; font-weight: 600; font-size: 13px; padding: 7px 12px; cursor: pointer; }
+  .tabs button[aria-pressed=true] { background: var(--f); color: var(--ft); }
+  .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); font: inherit; font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .knopf.voll { background: var(--f); color: var(--ft); border-color: var(--f); }
+  .knopf.rot { color: var(--rot); }
+  .knopf:disabled { opacity: .5; cursor: default; }
+  .liste { display: grid; gap: 10px; }
+  .anfrage { background: var(--karte); border: 1px solid var(--linie); border-left: 4px solid var(--f); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; }
+  .anfrage.erledigt { border-left-color: var(--linie); opacity: .75; }
+  .anfrage .kopf { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .anfrage .kopf b { font-size: 16px; }
+  .anfrage .zeit { font-size: 12.5px; color: var(--leise); margin-left: auto; }
+  .anfrage .kontakt { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+  .anfrage .kontakt a { color: var(--f); font-weight: 600; text-decoration: none; }
+  .anfrage .aktionen { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .anfrage details { font-size: 13.5px; }
+  .anfrage details pre { white-space: pre-wrap; font: inherit; color: var(--leise); margin: 6px 0 0; }
+  .marke { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--gut-bg); color: var(--gut); }
+  .leer { text-align: center; padding: 34px 16px; color: var(--leise); }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 5px; }
+  input, textarea { width: 100%; font: inherit; color: var(--text); background: var(--feld); border: 1px solid var(--linie); border-radius: 10px; padding: 9px 12px; }
+  textarea { min-height: 90px; resize: vertical; }
+  .reihe { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  .reihe > div { flex: 1 1 260px; }
+  .raster2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .meldung { max-width: 560px; margin: 80px auto; background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 26px; text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 9; }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    .zahlen { grid-template-columns: repeat(2, 1fr); }
+    .raster2 { grid-template-columns: 1fr; }
+    .tabs { margin-left: 0; }
+    header small { display: none; }
+  }
+  @media (max-width: 520px) { .wrap { padding: 0 16px; } }
+</style>
+</head>
+<body>
+<div class="meldung" id="meldung">Wird geladen …</div>
+
+<div id="seite" hidden>
+  <header>
+    <div class="wrap">
+      <div class="logo" id="logo"></div>
+      <div><b id="name"></b><small id="untertitel">Anfragen von Ihrem KI-Assistenten</small></div>
+      <div class="rechts">
+        <a class="knopf" id="ansehen" target="_blank" rel="noopener">Assistent ansehen</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="zahlen">
+      <div class="zahl"><b id="zOffen">0</b><span>offene Anfragen</span></div>
+      <div class="zahl"><b id="zMonatAnfragen">0</b><span>Anfragen diesen Monat</span></div>
+      <div class="zahl"><b id="zMonatGespraeche">0</b><span>Gespräche diesen Monat</span></div>
+      <div class="zahl"><b id="zGesamt">0</b><span>Anfragen insgesamt</span></div>
+    </section>
+
+    <section>
+      <div class="werkzeug">
+        <h2>Anfragen</h2>
+        <div class="tabs" role="group" aria-label="Filter">
+          <button type="button" data-filter="offen" aria-pressed="true">Offen</button>
+          <button type="button" data-filter="erledigt" aria-pressed="false">Erledigt</button>
+          <button type="button" data-filter="alle" aria-pressed="false">Alle</button>
+        </div>
+        <button class="knopf" type="button" id="export">Als CSV</button>
+      </div>
+      <div class="liste" id="liste"></div>
+      <p class="klein leise" id="aufbewahrung" style="margin:10px 2px 0"></p>
+    </section>
+
+    <section class="raster2">
+      <div class="karte">
+        <h2>Benachrichtigung</h2>
+        <p class="leise klein" style="margin:0 0 12px">An diese Adresse schicken wir jede neue Anfrage sofort per Mail.</p>
+        <form id="mailForm" class="reihe">
+          <div><label for="mail">E-Mail</label><input id="mail" type="email" autocomplete="email"></div>
+          <button class="knopf voll" type="submit">Speichern</button>
+        </form>
+      </div>
+      <div class="karte" id="aenderungKarte" hidden>
+        <h2>Etwas ändern?</h2>
+        <p class="leise klein" style="margin:0 0 12px">Neue Preise, Ferien, andere Öffnungszeiten oder eine falsche Antwort des Assistenten: Schreiben Sie es uns, wir passen es an.</p>
+        <form id="aenderungForm">
+          <textarea id="aenderung" placeholder="z. B. Vom 22.12. bis 5.1. haben wir Betriebsferien."></textarea>
+          <div style="margin-top:8px"><button class="knopf voll" type="submit">Senden</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.getElementById(s); };
+  var MERK = "kia-portal";
+  var daten = null;
+  var filter = "offen";
+
+  function lies() { try { return localStorage.getItem(MERK) || ""; } catch (e) { return ""; } }
+  function merk(t) { try { localStorage.setItem(MERK, t); } catch (e) { /* privat */ } }
+  function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 2600); }
+  function meldung(t) { $("seite").hidden = true; $("meldung").hidden = false; $("meldung").textContent = t; }
+  function el(tag, attrs, kinder) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k]; else if (k === "class") e.className = attrs[k]; else e.setAttribute(k, attrs[k]);
+    });
+    (kinder || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function datum(ms) { var d = new Date(ms); return d.toLocaleDateString("de-CH", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }) + ", " + d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }); }
+  function textFarbe(hex) {
+    var h = hex.replace("#", "");
+    var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.45 ? "#111827" : "#ffffff";
+  }
+
+  // Schlüssel aus dem Link übernehmen und sofort aus der Adresszeile entfernen.
+  var m = location.hash.match(/[#&]t=([A-Za-z0-9_-]{32})/);
+  if (m) { merk(m[1]); history.replaceState(null, "", location.pathname); }
+  var token = lies();
+  if (!token) return meldung("Bitte öffnen Sie das Portal über den persönlichen Link, den Sie von uns erhalten haben.");
+
+  function api(body) {
+    body.token = token;
+    return fetch("/api/agenten/portal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || "Fehler " + r.status); e.status = r.status; throw e; } return d; }); });
+  }
+
+  function lade() {
+    return api({ aktion: "uebersicht" }).then(function (d) {
+      daten = d;
+      var b = d.betrieb;
+      var farbe = /^#[0-9a-f]{6}$/i.test(b.farbe) ? b.farbe : "#4f46e5";
+      document.documentElement.style.setProperty("--f", farbe);
+      document.documentElement.style.setProperty("--ft", textFarbe(farbe));
+      document.title = "Anfragen – " + (b.name || "Ihr Betrieb");
+      $("name").textContent = b.name || "Ihr Betrieb";
+      var logo = $("logo");
+      logo.textContent = "";
+      if (b.logo) { var img = el("img", { alt: "", src: b.logo }); img.onerror = function () { logo.textContent = (b.name || "?").charAt(0); }; logo.appendChild(img); }
+      else logo.textContent = (b.name || "?").charAt(0);
+      $("ansehen").href = d.demoLink;
+      if (document.activeElement !== $("mail")) $("mail").value = d.benachrichtigungEmail || "";
+      $("aenderungKarte").hidden = !d.aenderungMoeglich;
+      $("aufbewahrung").textContent = "Anfragen werden nach " + d.aufbewahrungTage + " Tagen automatisch gelöscht. Sie können sie auch vorher selbst löschen.";
+
+      var monat = new Date().toISOString().slice(0, 7);
+      var mStat = (d.statistik.monate || {})[monat] || {};
+      $("zOffen").textContent = d.anfragen.filter(function (a) { return !a.erledigt; }).length;
+      $("zMonatAnfragen").textContent = d.anfragen.filter(function (a) { return new Date(a.zeit).toISOString().slice(0, 7) === monat; }).length;
+      $("zMonatGespraeche").textContent = mStat.gespraeche || 0;
+      $("zGesamt").textContent = d.statistik.anfragen || 0;
+      zeichne();
+      $("meldung").hidden = true;
+      $("seite").hidden = false;
+    }).catch(function (err) {
+      if (err.status === 401) { try { localStorage.removeItem(MERK); } catch (e) { /* privat */ } }
+      meldung(err.message);
+    });
+  }
+
+  function zeichne() {
+    var liste = $("liste");
+    liste.textContent = "";
+    var sichtbar = daten.anfragen.filter(function (a) { return filter === "alle" || (filter === "erledigt" ? a.erledigt : !a.erledigt); });
+    if (!sichtbar.length) {
+      liste.appendChild(el("div", { class: "karte leer", text: filter === "offen" ? "Keine offenen Anfragen. Neue Anfragen erscheinen hier und kommen per Mail." : "Keine Anfragen." }));
+      return;
+    }
+    sichtbar.forEach(function (a) {
+      var kontakt = el("div", { class: "kontakt" });
+      if (a.telefon) kontakt.appendChild(el("a", { href: "tel:" + a.telefon.replace(/[^\d+]/g, ""), text: "📞 " + a.telefon }));
+      if (a.email) kontakt.appendChild(el("a", { href: "mailto:" + a.email, text: "✉ " + a.email }));
+      var erledigt = el("button", { class: "knopf" + (a.erledigt ? "" : " voll"), type: "button", text: a.erledigt ? "Wieder öffnen" : "Erledigt" });
+      erledigt.addEventListener("click", function () {
+        erledigt.disabled = true;
+        api({ aktion: "erledigt", schluessel: a.schluessel, erledigt: !a.erledigt }).then(lade).catch(function (e) { toast(e.message); erledigt.disabled = false; });
+      });
+      var weg = el("button", { class: "knopf rot", type: "button", text: "Löschen" });
+      weg.addEventListener("click", function () {
+        if (!confirm("Anfrage von " + a.name + " endgültig löschen?")) return;
+        api({ aktion: "anfrage_loeschen", schluessel: a.schluessel }).then(function () { toast("Gelöscht"); return lade(); }).catch(function (e) { toast(e.message); });
+      });
+      liste.appendChild(el("div", { class: "anfrage" + (a.erledigt ? " erledigt" : "") }, [
+        el("div", { class: "kopf" }, [el("b", { text: a.name }), a.erledigt ? el("span", { class: "marke", text: "erledigt" }) : null, el("span", { class: "zeit", text: datum(a.zeit) })]),
+        kontakt,
+        el("div", { text: a.anliegen }),
+        a.wunschtermin ? el("div", { class: "leise", text: "Wunschtermin: " + a.wunschtermin }) : null,
+        a.notiz ? el("div", { class: "leise", text: "Notiz: " + a.notiz }) : null,
+        a.gespraech ? el("details", {}, [el("summary", { text: "Gesprächsverlauf" }), el("pre", { text: a.gespraech })]) : null,
+        el("div", { class: "aktionen" }, [erledigt, weg]),
+      ]));
+    });
+  }
+
+  document.querySelectorAll(".tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      filter = b.getAttribute("data-filter");
+      document.querySelectorAll(".tabs button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      zeichne();
+    });
+  });
+
+  $("export").addEventListener("click", function () {
+    var zeilen = [["Eingegangen", "Name", "Telefon", "E-Mail", "Anliegen", "Wunschtermin", "Notiz", "Erledigt"]];
+    daten.anfragen.forEach(function (a) { zeilen.push([new Date(a.zeit).toLocaleString("de-CH"), a.name, a.telefon, a.email, a.anliegen, a.wunschtermin, a.notiz, a.erledigt ? "ja" : "nein"]); });
+    var csv = zeilen.map(function (z) { return z.map(function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
+    var a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })), download: "anfragen.csv" });
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  $("mailForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    api({ aktion: "benachrichtigung", email: $("mail").value }).then(function () { toast("Gespeichert"); }).catch(function (err) { toast(err.message); });
+  });
+  $("aenderungForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    api({ aktion: "aenderung", nachricht: $("aenderung").value }).then(function () { $("aenderung").value = ""; toast("Danke, wir kümmern uns darum."); }).catch(function (err) { toast(err.message); });
+  });
+
+  lade();
+  setInterval(function () { if (!document.hidden) lade(); }, 60000);
+})();
+</script>
+</body>
+</html>

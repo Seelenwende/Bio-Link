@@ -287,6 +287,19 @@
         <p class="hinweis info">Schweiz (Art. 3 Abs. 1 lit. o UWG): Ohne Einwilligung sind nur einzelne Mails erlaubt, die du selbst von Hand verschickst, nicht automatisierte Serien. Darum öffnet das Studio jede Mail einzeln. Gib immer deinen richtigen Absender an und respektiere jedes „Nein“ (Status „Kein Interesse“ setzt die Domain auf die Sperrliste). Das ist keine Rechtsberatung.</p>
       </section>
 
+      <section class="karte stapel" style="gap:14px">
+        <div>
+          <h2>Deine Firma</h2>
+          <p class="leise klein" style="margin:0">Für den Auftragsbearbeitungsvertrag und den Datenschutz-Text deiner Kunden. Gespeichert nur in diesem Browser.</p>
+        </div>
+        <div class="raster2">
+          <div><label for="firmaName">Firmenname</label><input id="firmaName" type="text" placeholder="z. B. Uhrwerk AI, Max Muster"></div>
+          <div><label for="firmaOrt">Ort (Gerichtsstand)</label><input id="firmaOrt" type="text" placeholder="z. B. Winterthur"></div>
+          <div><label for="firmaAdresse">Adresse</label><textarea id="firmaAdresse" rows="3" style="min-height:0" placeholder="Rosenweg 3&#10;8400 Winterthur"></textarea></div>
+          <div><label for="firmaEmail">Kontakt-Mail für Datenschutzfragen</label><input id="firmaEmail" type="email"></div>
+        </div>
+      </section>
+
       <section class="karte">
         <h2>Sperrliste</h2>
         <p class="leise klein" style="margin:0 0 12px">Domains, die nie wieder angeschrieben werden und in der Recherche nicht mehr erscheinen.</p>
@@ -316,7 +329,7 @@
     <button type="button" role="tab" data-tab="einstellungen" aria-selected="false">Assistent</button>
     <button type="button" role="tab" data-tab="wissen" aria-selected="false">Wissen</button>
     <button type="button" role="tab" data-tab="anfragen" aria-selected="false">Anfragen <span id="dAnfragenZahl"></span></button>
-    <button type="button" role="tab" data-tab="einbauen" aria-selected="false">Einbauen</button>
+    <button type="button" role="tab" data-tab="einbauen" aria-selected="false">Kunde einrichten</button>
   </div>
   <form id="dForm" onsubmit="return false">
     <div class="dinhalt" data-panel="akquise">
@@ -384,7 +397,6 @@
         <div><label for="f_adresse">Adresse</label><input id="f_adresse" name="adresse" type="text"></div>
         <div><label for="f_oeffnungszeiten">Öffnungszeiten</label><input id="f_oeffnungszeiten" name="oeffnungszeiten" type="text"></div>
         <div><label for="f_buchungslink">Buchungslink des Betriebs <span class="leise">(optional)</span></label><input id="f_buchungslink" name="buchungslink" type="text"></div>
-        <div><label for="f_benachrichtigungEmail">Anfragen schicken an <span class="leise">(geht im Webhook mit)</span></label><input id="f_benachrichtigungEmail" name="benachrichtigungEmail" type="text"></div>
         <div><label for="f_tageslimit">Höchstens Nachrichten pro Tag</label><input id="f_tageslimit" name="tageslimit" type="number" min="0" max="5000"></div>
       </div>
     </div>
@@ -398,10 +410,53 @@
     <div class="dinhalt" data-panel="anfragen" hidden><div id="dAnfragen" class="stapel" style="gap:10px"></div></div>
 
     <div class="dinhalt" data-panel="einbauen" hidden>
-      <p style="margin:0">Diese Zeile auf der Website des Betriebs vor <code>&lt;/body&gt;</code> einfügen (WordPress: Plugin für Header/Footer-Code, Wix/Jimdo: „Eigener Code“). Danach den Modus auf <b>Live</b> und den Status auf <b>Kunde</b> stellen.</p>
-      <pre class="code mono" id="einbauCode"></pre>
-      <div><button class="knopf mini" type="button" id="einbauKopieren">Code kopieren</button></div>
-      <p class="hinweis warn">Vor dem Live-Gang: Der Betrieb muss den Chat in seiner Datenschutzerklärung nennen. Die Nachrichten gehen an deinen Server bei Netlify und zur KI-Antwort an Anthropic (USA). Den Link zu seiner Datenschutzerklärung kannst du mit <code>data-datenschutz="…"</code> im Code ergänzen.</p>
+      <p class="leise klein" style="margin:0">Wenn der Betrieb Ja gesagt hat: diese fünf Schritte der Reihe nach.</p>
+
+      <div class="karte stapel" style="gap:10px;box-shadow:none">
+        <h3 style="margin:0">1. Benachrichtigung</h3>
+        <p class="klein leise" style="margin:0">Jede neue Anfrage geht sofort per Mail an diese Adresse (bei Live-Assistenten). Der Betrieb kann direkt antworten.</p>
+        <div class="reihe">
+          <div class="wachsen"><label for="f_benachrichtigungEmail">Anfragen schicken an</label><input id="f_benachrichtigungEmail" name="benachrichtigungEmail" type="email"></div>
+          <button class="knopf mini" type="button" id="kTestmail">Testmail senden</button>
+        </div>
+        <p class="hinweis warn klein" id="kMailFehlt" hidden>Mailversand noch nicht eingerichtet: RESEND_API_KEY und AGENTEN_MAIL_VON in Netlify eintragen (siehe README). Bis dahin nur über den Webhook bzw. das Portal.</p>
+      </div>
+
+      <div class="karte stapel" style="gap:10px;box-shadow:none">
+        <h3 style="margin:0">2. Kundenportal</h3>
+        <p class="klein leise" style="margin:0">Der Betrieb sieht dort alle Anfragen, markiert sie als erledigt, exportiert sie und meldet Änderungswünsche. Den Link schickst du ihm einmal; wer ihn hat, kommt hinein.</p>
+        <p class="klein" id="kPortalStatus" style="margin:0"></p>
+        <div class="reihe">
+          <button class="knopf mini voll" type="button" id="kPortalNeu">Portal-Link erstellen</button>
+          <button class="knopf mini rot" type="button" id="kPortalSperren">Zugang sperren</button>
+        </div>
+        <div class="reihe" id="kPortalLinkBox" hidden>
+          <div class="wachsen"><input id="kPortalLink" type="text" readonly aria-label="Portal-Link"></div>
+          <button class="knopf mini" type="button" id="kPortalKopieren">Link kopieren</button>
+        </div>
+        <p class="klein leise" id="kPortalHinweis" hidden style="margin:0">Der Link wird nur jetzt angezeigt. Geht er verloren, einfach einen neuen erstellen (der alte wird dann ungültig).</p>
+      </div>
+
+      <div class="karte stapel" style="gap:10px;box-shadow:none">
+        <h3 style="margin:0">3. Vertrag und Datenschutz</h3>
+        <p class="klein leise" style="margin:0">Auftragsbearbeitungsvertrag ausdrucken und unterschreiben lassen. Den Absatz unten fügt der Betrieb in seine Datenschutzerklärung ein. Beides sind Vorlagen: einmal anwaltlich prüfen lassen. Deine Firmendaten trägst du unter Einstellungen ein.</p>
+        <div><a class="knopf mini" id="kVertrag" target="_blank">Vertrag öffnen</a></div>
+        <pre class="code" id="kDatenschutz" style="max-height:260px;overflow:auto"></pre>
+        <div><button class="knopf mini" type="button" id="kDatenschutzKopieren">Datenschutz-Text kopieren</button></div>
+      </div>
+
+      <div class="karte stapel" style="gap:10px;box-shadow:none">
+        <h3 style="margin:0">4. Auf der Website einbauen</h3>
+        <p class="klein leise" style="margin:0">Diese Zeile vor <code>&lt;/body&gt;</code> einfügen (WordPress: Plugin „WPCode“ → Footer; Wix: Einstellungen → Benutzerdefinierter Code; Squarespace: Code Injection → Footer; Shopify: <code>theme.liquid</code>). Den Link zur Datenschutzerklärung des Betriebs mit <code>data-datenschutz</code> ergänzen.</p>
+        <pre class="code mono" id="einbauCode"></pre>
+        <div><button class="knopf mini" type="button" id="einbauKopieren">Code kopieren</button></div>
+      </div>
+
+      <div class="karte stapel" style="gap:10px;box-shadow:none">
+        <h3 style="margin:0">5. Live schalten</h3>
+        <p class="klein leise" style="margin:0">Stellt den Modus auf „Live“ (Anfragen gehen ab jetzt an den Betrieb) und den Status auf „Kunde“. Danach auf seiner Website eine Testanfrage stellen.</p>
+        <div><button class="knopf mini voll" type="button" id="kLive">Jetzt live schalten</button></div>
+      </div>
     </div>
   </form>
   <div class="dfuss">
@@ -430,6 +485,8 @@
   var agenten = [];
   var aktuell = null;
   var aktuellLink = "";
+  var aktuellMail = false;
+  var aktuellTage = 365;
   var pollTimer = null;
   var funde = [];
   var weiterToken = null;
@@ -549,7 +606,8 @@
       if (!d.kiBereit) e.appendChild(el("p", { class: "hinweis rot", text: "ANTHROPIC_API_KEY fehlt in Netlify: Ohne ihn kann keine Demo gebaut werden und kein Assistent antworten." }));
       if (!d.recherche) e.appendChild(el("p", { class: "hinweis warn", text: "Recherche noch nicht eingerichtet: GOOGLE_PLACES_KEY in Netlify eintragen (Anleitung in der README)." }));
       if (!d.screenshot) e.appendChild(el("p", { class: "hinweis warn", text: "Für zuverlässige Screenshots der Websites SCREENSHOTONE_KEY in Netlify eintragen. Ohne ihn wird ein Gratisdienst versucht, der oft gesperrt ist; die Demo zeigt dann ein Ersatzbild." }));
-      if (!d.webhook) e.appendChild(el("p", { class: "hinweis info", text: "Tipp: Mit AGENTEN_WEBHOOK_URL (z. B. Make) bekommst du sofort Bescheid, wenn ein Betrieb seine Demo öffnet oder eine Anfrage reinkommt." }));
+      if (!d.mail) e.appendChild(el("p", { class: "hinweis info", text: "Mailversand nicht eingerichtet: Mit RESEND_API_KEY und AGENTEN_MAIL_VON (und AGENTEN_MEINE_EMAIL für dich) gehen Anfragen direkt per Mail an deine Kunden, und du erfährst sofort, wenn eine Demo geöffnet wird." }));
+      if (!d.webhook && !d.mail) e.appendChild(el("p", { class: "hinweis info", text: "Tipp: Mit AGENTEN_WEBHOOK_URL (z. B. Make) bekommst du sofort Bescheid, wenn ein Betrieb seine Demo öffnet oder eine Anfrage reinkommt." }));
       zeichneListe();
       clearTimeout(pollTimer);
       if (agenten.some(function (a) { return a.status === "baut"; })) pollTimer = setTimeout(function () { ladeListe().catch(function () {}); }, 6000);
@@ -900,6 +958,10 @@
   });
 
   /* ---------- Einstellungen ---------- */
+  ["firmaName", "firmaOrt", "firmaAdresse", "firmaEmail"].forEach(function (k) {
+    $(k).value = lies("agenten-studio:" + k);
+    $(k).addEventListener("input", function () { schreib("agenten-studio:" + k, this.value); });
+  });
   $("mailProgramm").value = lies(MERK.programm) || "gmail";
   $("signatur").value = lies(MERK.signatur);
   $("ichName").value = lies(MERK.ichName);
@@ -1005,7 +1067,18 @@
       zeigeBranche(a.branchenId);
       vorschau();
 
-      $("einbauCode").textContent = '<script src="' + location.origin + '/agenten/widget.js" data-agent="' + a.id + '" async><\/script>';
+      $("einbauCode").textContent = '<script src="' + location.origin + '/agenten/widget.js" data-agent="' + a.id + '" data-datenschutz="https://' + host(a.website) + '/datenschutz" async><\/script>';
+      aktuellMail = Boolean(d.mail);
+      aktuellTage = d.aufbewahrungTage || 365;
+      $("kMailFehlt").hidden = aktuellMail;
+      $("kTestmail").disabled = !aktuellMail;
+      $("kPortalStatus").textContent = a.portalAktiv ? "Portal ist aktiv. Ein neuer Link macht den alten ungültig." : "Noch kein Portal-Zugang.";
+      $("kPortalNeu").textContent = a.portalAktiv ? "Neuen Portal-Link erstellen" : "Portal-Link erstellen";
+      $("kPortalSperren").hidden = !a.portalAktiv;
+      $("kPortalLinkBox").hidden = true;
+      $("kPortalHinweis").hidden = true;
+      $("kVertrag").href = "vertrag.html?id=" + encodeURIComponent(a.id);
+      $("kDatenschutz").textContent = datenschutzText(a);
 
       var box = $("dAnfragen");
       box.textContent = "";
@@ -1053,6 +1126,78 @@
     felder.vorschlaege = $("f_vorschlaege").value.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean);
     return api({ aktion: "speichern", id: aktuell.id, felder: felder });
   }
+
+  /* ---------- Kunde einrichten ---------- */
+  function datenschutzText(a) {
+    var firma = lies("agenten-studio:firmaName") || "[Name deiner Firma]";
+    var firmaAdresse = (lies("agenten-studio:firmaAdresse") || "[Adresse]").replace(/\n+/g, ", ");
+    var unter = ["Netlify, Inc., USA (Hosting und Speicherung)", "Anthropic, PBC, USA (Erstellung der KI-Antworten)"];
+    if (aktuellMail) unter.push("Resend (Versand der Benachrichtigungen per E-Mail) [Firmenangaben prüfen]");
+    return [
+      "Chat-Assistent auf unserer Website",
+      "",
+      "Auf unserer Website können Sie Fragen an einen KI-gestützten Chat-Assistenten stellen und Anfragen an uns richten, zum Beispiel für einen Termin, eine Offerte oder einen Rückruf. Dabei bearbeiten wir den Inhalt Ihrer Nachrichten sowie die Angaben, die Sie freiwillig machen, insbesondere Name, Telefonnummer, E-Mail-Adresse, Anliegen und Wunschtermin. Wir nutzen diese Daten, um Ihre Fragen zu beantworten und Ihre Anfrage zu bearbeiten.",
+      "",
+      "Die Antworten des Assistenten werden automatisch erstellt und können Fehler enthalten. Verbindlich sind nur Zusagen, die wir Ihnen persönlich bestätigen. Bitte geben Sie im Chat keine besonders schützenswerten Personendaten ein, zum Beispiel Angaben zur Gesundheit.",
+      "",
+      "Der Chat-Assistent wird in unserem Auftrag von " + firma + ", " + firmaAdresse + " betrieben (Auftragsbearbeitung nach Art. 9 DSG). Dabei werden folgende weitere Dienstleister beigezogen: " + unter.join("; ") + ". Ihre Nachrichten können dadurch in die USA übermittelt werden. Die Bekanntgabe erfolgt gestützt auf [das Swiss-U.S. Data Privacy Framework bzw. Standardvertragsklauseln – je Anbieter prüfen].",
+      "",
+      "Gesprächsverläufe werden nur gespeichert, wenn Sie eine Anfrage stellen. In diesem Fall speichern wir die Anfrage mit dem Gesprächsverlauf, bis sie erledigt ist, längstens " + aktuellTage + " Tage. Ihr Browser speichert den Verlauf, bis Sie das Browserfenster schliessen.",
+      "",
+      "Für Fragen zum Datenschutz und zur Ausübung Ihrer Rechte (Auskunft, Berichtigung, Löschung) wenden Sie sich an " + (a.betrieb || "[Betrieb]") + (a.email ? ", " + a.email : "") + ".",
+    ].join("\n");
+  }
+
+  $("kDatenschutzKopieren").addEventListener("click", function () { kopiere($("kDatenschutz").textContent, "Datenschutz-Text kopiert"); });
+
+  $("kTestmail").addEventListener("click", function () {
+    if (!aktuell) return;
+    var k = $("kTestmail");
+    k.disabled = true;
+    speichern()
+      .then(function () { return api({ aktion: "testmail", id: aktuell.id }); })
+      .then(function (d) { toast("Testmail an " + d.an + " verschickt"); })
+      .catch(function (err) { toast(err.message); })
+      .then(function () { k.disabled = false; });
+  });
+
+  $("kPortalNeu").addEventListener("click", function () {
+    if (!aktuell) return;
+    if (aktuell.portalAktiv && !confirm("Neuen Link erstellen? Der bisherige Link funktioniert danach nicht mehr.")) return;
+    api({ aktion: "portal_erstellen", id: aktuell.id }).then(function (d) {
+      aktuell.portalAktiv = true;
+      $("kPortalLink").value = d.link;
+      $("kPortalLinkBox").hidden = false;
+      $("kPortalHinweis").hidden = false;
+      $("kPortalStatus").textContent = "Portal ist aktiv.";
+      $("kPortalNeu").textContent = "Neuen Portal-Link erstellen";
+      $("kPortalSperren").hidden = false;
+      $("kPortalLink").select();
+    }).catch(function (err) { toast(err.message); });
+  });
+  $("kPortalKopieren").addEventListener("click", function () { kopiere($("kPortalLink").value, "Portal-Link kopiert"); });
+  $("kPortalSperren").addEventListener("click", function () {
+    if (!aktuell || !confirm("Portal-Zugang sperren? Der Betrieb kommt dann nicht mehr ins Portal.")) return;
+    api({ aktion: "portal_sperren", id: aktuell.id }).then(function () {
+      aktuell.portalAktiv = false;
+      $("kPortalStatus").textContent = "Zugang gesperrt.";
+      $("kPortalSperren").hidden = true;
+      $("kPortalLinkBox").hidden = true;
+      $("kPortalNeu").textContent = "Portal-Link erstellen";
+      toast("Gesperrt");
+    }).catch(function (err) { toast(err.message); });
+  });
+
+  $("kLive").addEventListener("click", function () {
+    if (!aktuell) return;
+    if (!$("f_benachrichtigungEmail").value.trim() && !confirm("Es ist keine Adresse für Anfragen eingetragen. Trotzdem live schalten?")) return;
+    $("f_modus").value = "live";
+    speichern()
+      .then(function () { return api({ aktion: "status", id: aktuell.id, kontaktStatus: "kunde" }); })
+      .then(function () { toast("Live geschaltet"); return ladeListe(); })
+      .then(function () { oeffne(aktuell.id); })
+      .catch(function (err) { toast(err.message); });
+  });
 
   $("einbauKopieren").addEventListener("click", function () { kopiere($("einbauCode").textContent, "Code kopiert"); });
   $("dMailKopieren").addEventListener("click", function () { kopiere(mailText(formularAlsAgent(), aktuellLink), "Text kopiert"); });

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Auftragsbearbeitungsvertrag</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #e5e7eb; color: #111827; font: 10.5pt/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .bedienung { position: sticky; top: 0; z-index: 2; background: #111827; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  .bedienung button { font: inherit; border-radius: 8px; border: 1px solid #4f46e5; background: #4f46e5; color: #fff; padding: 6px 12px; cursor: pointer; }
+  .warnung { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 14px; max-width: 210mm; margin: 14px auto 0; font-size: 13px; }
+  .blatt { width: 210mm; min-height: 297mm; margin: 16px auto; background: #fff; padding: 20mm 20mm 22mm; box-shadow: 0 10px 40px -10px rgba(0,0,0,.3); }
+  h1 { font-size: 16pt; margin: 0 0 2mm; }
+  .unter { color: #4b5563; margin: 0 0 8mm; }
+  h2 { font-size: 11pt; margin: 6mm 0 2mm; }
+  p, li { margin: 0 0 2mm; }
+  ul { margin: 0 0 2mm; padding-left: 6mm; }
+  .parteien { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-bottom: 6mm; }
+  .partei { border: 0.4pt solid #d1d5db; border-radius: 2mm; padding: 4mm; white-space: pre-line; }
+  .partei b { display: block; font-size: 8.5pt; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 1mm; white-space: normal; }
+  .luecke { background: #fef3c7; padding: 0 1mm; border-radius: 1mm; }
+  .unterschriften { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 14mm; break-inside: avoid; }
+  .unterschriften div { border-top: 0.4pt solid #111827; padding-top: 2mm; font-size: 9pt; color: #374151; white-space: pre-line; }
+  .meldung { max-width: 560px; margin: 60px auto; background: #fff; border-radius: 12px; padding: 24px; text-align: center; }
+  [hidden] { display: none !important; }
+  @page { size: A4; margin: 18mm 0; }
+  @media print {
+    body { background: #fff; }
+    .bedienung, .warnung { display: none; }
+    .blatt { margin: 0; box-shadow: none; padding-top: 0; padding-bottom: 0; min-height: 0; }
+    .luecke { background: none; border-bottom: 0.4pt dotted #111827; }
+  }
+</style>
+</head>
+<body>
+<div class="bedienung" id="bedienung" hidden><button type="button" id="drucken">Drucken / als PDF speichern</button><span>Gelb markierte Stellen vor dem Unterschreiben ergänzen bzw. prüfen.</span></div>
+<p class="warnung" id="warnung" hidden>Vorlage, keine Rechtsberatung. Bitte vor der ersten Verwendung von einer Fachperson (Anwältin, Datenschutzberater) prüfen lassen, insbesondere die Angaben zur Bekanntgabe ins Ausland und zu den Unterauftragsbearbeitern.</p>
+<div class="meldung" id="meldung">Vertrag wird vorbereitet …</div>
+
+<div class="blatt" id="blatt" hidden>
+  <h1>Auftragsbearbeitungsvertrag</h1>
+  <p class="unter">nach Art. 9 des Bundesgesetzes über den Datenschutz (DSG)</p>
+
+  <div class="parteien">
+    <div class="partei"><b>Verantwortlicher</b><span id="verantwortlicher"></span></div>
+    <div class="partei"><b>Auftragsbearbeiter</b><span id="bearbeiter"></span></div>
+  </div>
+
+  <h2>1. Gegenstand und Dauer</h2>
+  <p>Der Auftragsbearbeiter betreibt für den Verantwortlichen einen KI-gestützten Chat-Assistenten auf dessen Website <span id="website"></span> (nachfolgend „Assistent“). Dieser Vertrag regelt die Bearbeitung von Personendaten im Rahmen dieses Auftrags. Er gilt, solange der Auftragsbearbeiter den Assistenten für den Verantwortlichen betreibt, und endet automatisch mit dem zugrunde liegenden Auftrag.</p>
+
+  <h2>2. Art und Zweck der Bearbeitung</h2>
+  <ul>
+    <li>Beantwortung von Fragen der Website-Besucherinnen und -Besucher anhand der vom Verantwortlichen freigegebenen Informationen;</li>
+    <li>Aufnahme von Anfragen (z. B. Termin-, Offert- oder Rückrufanfragen) und deren Übermittlung an den Verantwortlichen per E-Mail und im Kundenportal;</li>
+    <li>Erstellung von Nutzungsstatistiken ohne Personenbezug (Anzahl Gespräche, Nachrichten, Anfragen).</li>
+  </ul>
+
+  <h2>3. Betroffene Personen und Personendaten</h2>
+  <p>Betroffen sind Besucherinnen und Besucher der Website, Interessentinnen und Interessenten sowie Kundinnen und Kunden des Verantwortlichen. Bearbeitet werden die Inhalte der Chat-Nachrichten und die Angaben, welche die Personen freiwillig machen, insbesondere Name, Telefonnummer, E-Mail-Adresse, Anliegen und Wunschtermin, sowie technisch notwendige Verbindungsdaten beim Hosting-Anbieter. Die Bearbeitung besonders schützenswerter Personendaten ist nicht beabsichtigt; der Assistent ist so eingerichtet, dass er solche Daten nicht abfragt.</p>
+
+  <h2>4. Weisungen</h2>
+  <p>Der Auftragsbearbeiter bearbeitet die Personendaten nur so, wie es der Verantwortliche selbst tun dürfte, und nur im Rahmen dieses Vertrags und der dokumentierten Weisungen des Verantwortlichen. Er bearbeitet sie nicht für eigene Zwecke. Hält er eine Weisung für rechtswidrig, teilt er dies dem Verantwortlichen umgehend mit.</p>
+
+  <h2>5. Vertraulichkeit</h2>
+  <p>Der Auftragsbearbeiter verpflichtet alle Personen, die Zugang zu den Personendaten haben, zur Vertraulichkeit. Diese Pflicht besteht über das Ende des Vertrags hinaus.</p>
+
+  <h2>6. Datensicherheit</h2>
+  <p>Der Auftragsbearbeiter trifft angemessene technische und organisatorische Massnahmen nach Art. 8 DSG, insbesondere:</p>
+  <ul>
+    <li>verschlüsselte Übertragung aller Daten (HTTPS);</li>
+    <li>Zugriff auf die Verwaltung nur mit persönlichem Schlüssel; der Verantwortliche erhält einen eigenen Portal-Zugang, der jederzeit gesperrt und ersetzt werden kann; Zugangsschlüssel werden nur als Prüfsumme gespeichert;</li>
+    <li>Datensparsamkeit: Gesprächsverläufe werden nur zusammen mit einer Anfrage gespeichert; Antworten des Assistenten werden nach der Auslieferung gelöscht;</li>
+    <li>automatische Löschung von Anfragen nach <span id="tage"></span> Tagen; Löschung durch den Verantwortlichen im Kundenportal jederzeit möglich.</li>
+  </ul>
+
+  <h2>7. Unterauftragsbearbeiter</h2>
+  <p>Der Verantwortliche genehmigt den Beizug der folgenden Unterauftragsbearbeiter:</p>
+  <ul>
+    <li>Netlify, Inc., USA: Hosting der Anwendung und Speicherung der Daten;</li>
+    <li>Anthropic, PBC, USA: Erstellung der Antworten des Assistenten (KI-Modell);</li>
+    <li id="resend">Resend, <span class="luecke">[Firmenangaben prüfen]</span>: Versand der Benachrichtigungen per E-Mail.</li>
+  </ul>
+  <p>Der Auftragsbearbeiter verpflichtet die Unterauftragsbearbeiter vertraglich auf einen gleichwertigen Datenschutz. Den Beizug weiterer oder anderer Unterauftragsbearbeiter teilt er dem Verantwortlichen vorgängig mit; dieser kann innert 30 Tagen aus wichtigem Grund widersprechen.</p>
+
+  <h2>8. Bekanntgabe ins Ausland</h2>
+  <p>Durch den Beizug der Unterauftragsbearbeiter werden Personendaten in die USA bekanntgegeben. Die Bekanntgabe erfolgt nur unter Einhaltung von Art. 16 f. DSG, nämlich gestützt auf <span class="luecke">[die Zertifizierung des jeweiligen Anbieters unter dem Swiss-U.S. Data Privacy Framework bzw. vom EDÖB anerkannte Standardvertragsklauseln – je Anbieter prüfen und eintragen]</span>.</p>
+
+  <h2>9. Unterstützung des Verantwortlichen</h2>
+  <p>Der Auftragsbearbeiter unterstützt den Verantwortlichen im Rahmen seiner Möglichkeiten bei der Erfüllung der Rechte betroffener Personen (insbesondere Auskunft, Berichtigung und Löschung) sowie bei Datenschutz-Folgenabschätzungen. Wendet sich eine betroffene Person direkt an den Auftragsbearbeiter, leitet er die Anfrage an den Verantwortlichen weiter.</p>
+
+  <h2>10. Verletzungen der Datensicherheit</h2>
+  <p>Der Auftragsbearbeiter meldet dem Verantwortlichen eine Verletzung der Datensicherheit so rasch als möglich (Art. 24 Abs. 3 DSG) und unterstützt ihn bei der Abklärung und allfälligen Meldung an den EDÖB oder an betroffene Personen.</p>
+
+  <h2>11. Rückgabe und Löschung</h2>
+  <p>Nach Beendigung des Auftrags kann der Verantwortliche seine Anfragen im Kundenportal als Datei exportieren. Innert 30 Tagen nach Beendigung löscht der Auftragsbearbeiter alle Personendaten des Verantwortlichen, soweit keine gesetzliche Aufbewahrungspflicht besteht, und bestätigt die Löschung auf Verlangen schriftlich.</p>
+
+  <h2>12. Kontrolle</h2>
+  <p>Der Auftragsbearbeiter erteilt dem Verantwortlichen auf Anfrage die Auskünfte, die zum Nachweis der Einhaltung dieses Vertrags nötig sind.</p>
+
+  <h2>13. Schlussbestimmungen</h2>
+  <p>Änderungen dieses Vertrags bedürfen der Schriftform. Sollte eine Bestimmung unwirksam sein, bleibt der Rest des Vertrags gültig. Es gilt schweizerisches Recht. Gerichtsstand ist <span id="gerichtsstand"></span>.</p>
+
+  <div class="unterschriften">
+    <div id="uVerantwortlicher"></div>
+    <div id="uBearbeiter"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.getElementById(s); };
+  function lies(k, s) { try { return (s || localStorage).getItem(k) || ""; } catch (e) { return ""; } }
+  function meldung(t) { $("meldung").hidden = false; $("meldung").textContent = t; }
+  function luecke(text, ersatz) {
+    var s = document.createElement("span");
+    if (text) { s.textContent = text; } else { s.className = "luecke"; s.textContent = ersatz; }
+    return s;
+  }
+  function setze(id, text, ersatz) { var e = $(id); e.textContent = ""; e.appendChild(luecke(text, ersatz)); }
+
+  var id = new URLSearchParams(location.search).get("id") || "";
+  var schluessel = lies("agenten-studio:schluessel") || lies("agenten-studio:schluessel", sessionStorage);
+  if (!schluessel) return meldung("Bitte zuerst im Studio anmelden und den Vertrag von dort öffnen.");
+  if (!/^[A-Za-z0-9_-]{10,16}$/.test(id)) return meldung("Ungültiger Link.");
+  $("drucken").addEventListener("click", function () { window.print(); });
+
+  fetch("/api/agenten/admin", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + schluessel },
+    body: JSON.stringify({ aktion: "holen", id: id }),
+  })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Fehler"); return d; }); })
+    .then(function (d) {
+      var a = d.agent;
+      var firma = lies("agenten-studio:firmaName");
+      var firmaAdresse = lies("agenten-studio:firmaAdresse");
+      var firmaOrt = lies("agenten-studio:firmaOrt");
+      var betriebAdresse = (a.postadresse || [a.betrieb, a.adresse].filter(Boolean).join("\n")).trim();
+      document.title = "Auftragsbearbeitungsvertrag – " + (a.betrieb || "");
+
+      setze("verantwortlicher", betriebAdresse, "[Firma, Adresse des Betriebs]");
+      setze("bearbeiter", [firma, firmaAdresse].filter(Boolean).join("\n"), "[Deine Firma und Adresse – im Studio unter Einstellungen eintragen]");
+      setze("website", a.website, "[Website]");
+      setze("tage", String(d.aufbewahrungTage || 365), "[Tage]");
+      setze("gerichtsstand", firmaOrt, "[Ort]");
+      if (!d.mail) $("resend").remove();
+      $("uVerantwortlicher").textContent = "Ort, Datum, Unterschrift\n" + (a.betrieb || "Verantwortlicher");
+      $("uBearbeiter").textContent = "Ort, Datum, Unterschrift\n" + (firma || "Auftragsbearbeiter");
+
+      $("meldung").hidden = true;
+      $("bedienung").hidden = false;
+      $("warnung").hidden = false;
+      $("blatt").hidden = false;
+    })
+    .catch(function (err) { meldung(err.message); });
+})();
+</script>
+</body>
+</html>

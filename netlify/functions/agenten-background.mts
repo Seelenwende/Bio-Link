@@ -1,6 +1,7 @@
 import type { Context } from "@netlify/functions";
 import { errorMessage } from "../lib/common.mts";
-import { JOB_ID, ladeAgent, melde, speichereAnfrage, store, zaehle } from "../lib/agenten.mts";
+import { JOB_ID, demoLink, ladeAgent, melde, portalLink, speichereAnfrage, store, zaehle } from "../lib/agenten.mts";
+import { meldeAnfrage } from "../lib/agenten-mail.mts";
 import { chatte, parseTurns } from "../lib/agenten-ki.mts";
 
 // Hintergrund-Funktion: fragt Claude, speichert ggf. eine Anfrage und legt die Antwort ab, bis das Chatfenster sie abholt.
@@ -33,7 +34,10 @@ export default async (req: Request, _context: Context) => {
       await zaehle(agent.id, (st) => {
         st.anfragen += 1;
       });
-      await melde(req, "anfrage", agent, { anfrage: eintrag });
+      await Promise.all([
+        melde(req, "anfrage", agent, { anfrage: eintrag }),
+        meldeAnfrage(agent, eintrag, portalLink(req), demoLink(req, agent.id)),
+      ]);
     });
     await s.setJSON(`job/${body.job}`, { status: "done", reply, anfrage: Boolean(anfrage) });
   } catch (err) {

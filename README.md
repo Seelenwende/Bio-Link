@@ -182,7 +182,12 @@ Eigenes System, unabhängig von Seelenwende: KI-Assistenten für die Websites vo
 5. **Brief** (Bearbeiten → „Brief drucken“): A4-Brief mit Anschrift fürs Fensterkuvert (rechts für die Schweiz, links für Deutschland), Screenshot mit Chatfenster und QR-Code zur Demo. Drucken oder als PDF speichern, z. B. für Pingen.
 6. **Nachverfolgen**: Status je Betrieb (Offen, Versendet, Geantwortet, Interessiert, Kunde, Kein Interesse). Filter „Bereit zum Versenden“, „Nachfassen fällig“ (5 Tage ohne Reaktion), „Demo geöffnet“. Sobald ein Betrieb seine Demo öffnet, siehst du es im Studio und, mit Webhook, sofort per Make.
 7. **Kein Interesse** setzt die Domain auf die **Sperrliste**: Sie taucht in keiner Recherche mehr auf und kann nicht erneut angelegt werden (Einstellungen → Sperrliste).
-8. **Verkauft**: Bearbeiten → Einbauen → Script-Zeile auf seiner Website einfügen, Modus „Live“, Status „Kunde“. Das Chatfenster (`agenten/widget.js`) erscheint unten rechts und stört das Design der Seite nicht (Shadow DOM).
+8. **Verkauft** (Bearbeiten → „Kunde einrichten“, fünf Schritte):
+   1. **Benachrichtigung**: Adresse für Anfragen eintragen, „Testmail senden“. Jede neue Anfrage geht dann sofort per Mail an den Betrieb; Antworten auf die Mail gehen direkt an die Kundin bzw. den Kunden.
+   2. **Kundenportal** (`agenten/portal.html`): „Portal-Link erstellen“ und dem Betrieb schicken. Er sieht dort seine Anfragen, markiert sie als erledigt, löscht oder exportiert sie, ändert die Benachrichtigungsadresse und meldet Änderungswünsche (gehen per Mail an dich). Ein neuer Link macht den alten ungültig; „Zugang sperren“ beendet ihn.
+   3. **Vertrag und Datenschutz**: „Vertrag öffnen“ erzeugt einen vorausgefüllten Auftragsbearbeitungsvertrag nach Art. 9 DSG (`agenten/vertrag.html`, drucken oder als PDF). Darunter steht ein fertiger Absatz für die Datenschutzerklärung des Betriebs. Deine Firmendaten trägst du unter Einstellungen → „Deine Firma“ ein. **Beides sind Vorlagen: vor der ersten Verwendung anwaltlich prüfen lassen**, besonders die gelb markierten Stellen zur Bekanntgabe in die USA.
+   4. **Einbauen**: Script-Zeile auf seiner Website einfügen. Das Chatfenster (`agenten/widget.js`) erscheint unten rechts und stört das Design der Seite nicht (Shadow DOM).
+   5. **Live schalten**: Modus „Live“ und Status „Kunde“ mit einem Klick.
 
 ### Branchenvorlagen
 
@@ -215,7 +220,11 @@ Neue Branche: einen Eintrag in `BRANCHEN` ergänzen.
 | `AGENTEN_ADMIN_KEY` | langer, zufälliger Schlüssel (mind. 16 Zeichen) fürs Studio |
 | `GOOGLE_PLACES_KEY` | Recherche (siehe oben) |
 | `SCREENSHOTONE_KEY` oder `MICROLINK_API_KEY` | Screenshots (siehe oben) |
-| `AGENTEN_WEBHOOK_URL` | optional, Benachrichtigungen (siehe unten) |
+| `RESEND_API_KEY` | Mailversand über [Resend](https://resend.com): Anfragen an die Betriebe, Meldungen an dich |
+| `AGENTEN_MAIL_VON` | Absender, z. B. `Uhrwerk AI <anfragen@uhrwerk-ai.ch>`; die Domain muss bei Resend bestätigt sein (DNS-Einträge) |
+| `AGENTEN_MEINE_EMAIL` | deine Adresse: „Demo geöffnet“, Testanfragen aus Demos (starkes Kaufsignal) und Änderungswünsche aus dem Portal |
+| `AGENTEN_AUFBEWAHRUNG_TAGE` | optional, nach wie vielen Tagen Anfragen automatisch gelöscht werden (Standard 365) |
+| `AGENTEN_WEBHOOK_URL` | optional, zusätzlich Ereignisse an Make, Zapier oder n8n (siehe unten) |
 | `AGENTEN_ANBIETER_NAME`, `AGENTEN_ANBIETER_TERMINLINK`, `AGENTEN_ANBIETER_EMAIL`, `AGENTEN_ANBIETER_TELEFON` | dein Name und Kontakt auf der Demo-Seite (Terminlink z. B. Calendly) |
 | `AGENTEN_ANBIETER_IMPRESSUM`, `AGENTEN_ANBIETER_DATENSCHUTZ` | Links zu deinem Impressum und deiner Datenschutzerklärung (Fuss der Demo-Seite) |
 | `AGENTEN_BASIS_URL` | optional, eigene Domain für Demo-Links (Standard: die Netlify-Adresse) |
@@ -224,7 +233,18 @@ Neue Branche: einen Eintrag in `BRANCHEN` ergänzen.
 
 Kosten grob: Demo bauen 0,05–0,20 $ KI plus ein Screenshot, eine Chat-Nachricht 0,01–0,03 $, Google je nach Suchvolumen, Briefversand über Pingen laut deren Preisliste.
 
-### Benachrichtigungen (Make, Zapier, n8n …)
+### Benachrichtigungen per Mail
+
+Mit `RESEND_API_KEY` und `AGENTEN_MAIL_VON` verschickt das System selbst Mails (kein Make nötig):
+
+| Wann | An wen |
+|---|---|
+| Neue Anfrage bei einem **Live**-Assistenten | an „Anfragen schicken an“ des Betriebs, mit allen Angaben und Gesprächsverlauf; Antwort-an ist die Adresse der Kundin bzw. des Kunden |
+| Neue Anfrage in einer **Demo** | an `AGENTEN_MEINE_EMAIL` (meist hat der Betrieb selbst getestet – jetzt nachfassen) |
+| Demo-Seite geöffnet | an `AGENTEN_MEINE_EMAIL`, mit Telefonnummer des Betriebs |
+| Änderungswunsch aus dem Kundenportal | an `AGENTEN_MEINE_EMAIL`, Antwort-an ist der Betrieb |
+
+### Benachrichtigungen über Webhook (Make, Zapier, n8n …)
 
 Ist `AGENTEN_WEBHOOK_URL` gesetzt, geht bei jedem Ereignis ein POST mit JSON dorthin:
 
@@ -238,4 +258,4 @@ Immer dabei: `agent` (id, betrieb, website, modus, demoLink, kontaktName, kontak
 
 ### Technik
 
-Netlify Functions `agenten-*` (Studio-API `/api/agenten/admin`, öffentlich `/api/agenten/agent`, `/send`, `/status`, `/bild`), Hintergrund-Funktionen für Bau und Chat, Speicher in Netlify Blobs (Store `agenten`: Betriebe, Zähler, Anfragen, Screenshots, Sperrliste). Studio-Einstellungen (Mailprogramm, Vorlage, Signatur) liegen nur im Browser. QR-Codes: `agenten/vendor/qrcode.js` (qrcode-generator, MIT-Lizenz).
+Netlify Functions `agenten-*` (Studio-API `/api/agenten/admin`, Kundenportal `/api/agenten/portal`, öffentlich `/api/agenten/agent`, `/send`, `/status`, `/bild`), Hintergrund-Funktionen für Bau und Chat, Speicher in Netlify Blobs (Store `agenten`: Betriebe, Zähler, Anfragen, Screenshots, Sperrliste, Portal-Zugänge nur als Prüfsumme). Studio-Einstellungen (Mailprogramm, Vorlage, Signatur) liegen nur im Browser. QR-Codes: `agenten/vendor/qrcode.js` (qrcode-generator, MIT-Lizenz).
