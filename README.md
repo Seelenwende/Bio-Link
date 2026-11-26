@@ -186,10 +186,10 @@ Eigenes System, unabhängig von Seelenwende: KI-Assistenten für die Websites vo
 
 ### Branchenvorlagen
 
-`netlify/lib/agenten-branchen.mts` enthält Vorlagen für Sanitär & Heizung, Elektro & Solar, Bau & Ausbau, Umzug & Reinigung, Fahrschule, Garage & Carrosserie, Coiffeur/Kosmetik/Wellness, Liegenschaftsverwaltung, Treuhand, Praxis (Physio, Zahnarzt, Tierarzt) und „Andere Branche“. Je Vorlage:
+`netlify/lib/agenten-branchen.mts` enthält Vorlagen für Sanitär & Heizung, Elektro & Solar, Bau & Ausbau, Umzug & Reinigung, Fahrschule, Garage & Carrosserie, Coiffeur/Haarverlängerung/Kosmetik/Wellness, Liegenschaftsverwaltung, Treuhand, Schönheitsklinik & ästhetische Chirurgie, Praxis (Physio, Zahnarzt, Tierarzt) und „Andere Branche“. Je Vorlage:
 
 - **Anfrage-Angaben**: was der Assistent zusätzlich abfragt (z. B. beim Umzug Zimmer, Wohnfläche, Stockwerk, Lift, Datum; bei der Garage Marke, Modell, Kilometerstand).
-- **Sicherheitsregeln**: z. B. Gasgeruch → Gebäude verlassen, Feuerwehr 118; Praxis: keine Diagnosen, Sanität 144, Tox Info 145, möglichst keine Gesundheitsdaten.
+- **Sicherheitsregeln**: z. B. Gasgeruch → Gebäude verlassen, Feuerwehr 118; Praxis: keine Diagnosen, Sanität 144, Tox Info 145, möglichst keine Gesundheitsdaten; Schönheitsklinik: keine Heilversprechen, keine Werbung für verschreibungspflichtige Mittel, nur Erstberatung vermitteln, diskreter Kontaktweg.
 - **Beispielgespräch**: Claude schreibt es beim Bau passend zum Betrieb; es erscheint auf der Demo-Seite unter „So läuft ein typisches Gespräch“.
 - **Nutzen-Punkte** auf der Demo-Seite und **Mail-Schwerpunkt** für den persönlichen Einstieg.
 - **Fürs Gespräch** im Studio (Bearbeiten → Akquise): Verkaufsargumente, typische Einwände mit Antworten und die beste Zeit zum Anschreiben.
