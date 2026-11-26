@@ -168,3 +168,44 @@ Alle Codes aus `BEGLEITERIN_CODES` und `PROGRAMM_CODES` gelten auch hier (mit ei
 ## Bildnachweis
 
 Stimmungsfotos in `assets/bilder/` von [Pexels](https://www.pexels.com) (Pexels-Lizenz: kostenlos, auch kommerziell, ohne Namensnennung). Foto-IDs: `antwort-nachricht` 7341894 · `start-fenster` 11012771 · `kreis-lesen` 5358916 · `bundle-blumen` 545018 · `abschluss-weite` und `band-weite` 11727471 (Hintergrund der Abschluss-Bereiche und des Bild-Bands) · Kartenbilder in `karten/`: Planer 7365452, Journal 6913375, Werte-Finder 36511421, sonst wie oben · `held-freiheit` 847483 (Hintergrund oben auf der Startseite) · `werte-tee` 36511421. Original: `https://www.pexels.com/photo/<ID>/`. Die Bilder liegen auf der eigenen Seite, damit keine Besucherdaten an Dritte gehen.
+
+## KI-Agenten-Studio (`/agenten/`)
+
+Eigenes System, unabhängig von Seelenwende: KI-Assistenten für die Websites lokaler Betriebe (Handwerk, Fahrschulen, Friseure …), die man als Demo baut, verschickt und dann verkauft.
+
+**Ablauf**
+
+1. `agenten/index.html` (Studio, mit Schlüssel): Website-Adresse eingeben → **Assistent bauen**. Oder unter „Mehrere Betriebe auf einmal“ eine Liste/CSV (`Website; Ansprechpartner; E-Mail`).
+2. `agenten-bauen-background` liest die Website aus (Startseite plus bis zu 8 Unterseiten wie Leistungen, Kontakt, Preise, Impressum; Logo, Markenfarben, JSON-LD) und Claude baut daraus Wissen, Begrüßung, Vorschlagsfragen, Anrede, Farbe und eine Liste „Was auf der Website fehlt“ (Gesprächsstoff fürs Verkaufen). Dauert meist 1–2 Minuten.
+3. Jeder Assistent hat eine **Demo-Seite** `agenten/demo.html?id=…`: Logo und Farben des Betriebs, Vorschau seiner Website (falls sie sich einbetten lässt), daneben der Chat zum Ausprobieren und unten dein Kontakt mit Terminlink (z. B. Calendly). Im Studio: „Link“ kopiert den Demo-Link, „Text“ eine fertige Nachricht dazu (Vorlage unten im Studio anpassbar), „CSV-Export“ alles für eine Liste.
+4. Der Assistent beantwortet Fragen nur aus dem Wissen (im Studio unter „Wissen“ bearbeitbar) und nimmt **Anfragen** auf (Anliegen, Name, Telefon/Mail, Wunschtermin). Diese landen im Studio unter „Anfragen“ und gehen an den Webhook.
+5. Verkauft: Im Studio unter „Einbauen“ die Script-Zeile kopieren und auf der Website des Betriebs einfügen, Modus auf **Live** stellen. Das Chatfenster erscheint unten rechts (`agenten/widget.js`, Shadow DOM, stört das Design der Seite nicht).
+
+**Benachrichtigungen (Make, Zapier, n8n …)**: Ist `AGENTEN_WEBHOOK_URL` gesetzt, geht bei jedem Ereignis ein POST mit JSON dorthin:
+
+| `ereignis` | wann | dabei |
+|---|---|---|
+| `demo_geoeffnet` | jemand öffnet die Demo-Seite (einmal pro Sitzung, nicht deine eigene Vorschau aus dem Studio) | `aufrufe`, `ersterAufruf` |
+| `gespraech_gestartet` | erste Nachricht in einem neuen Chat | `ersteNachricht` |
+| `anfrage` | der Assistent hat eine Anfrage aufgenommen | `anfrage` (name, telefon, email, anliegen, wunschtermin, notiz, gespraech, modus) |
+
+Immer dabei: `agent` (id, betrieb, website, modus, demoLink, kontaktName, kontaktEmail, benachrichtigungEmail). In Make z. B.: Webhook → Router → Gmail an dich bei `demo_geoeffnet`, bei `anfrage` Gmail an `benachrichtigungEmail` und Google-Kalender-Eintrag.
+
+**Variablen in Netlify**
+
+| Variable | Inhalt |
+|---|---|
+| `ANTHROPIC_API_KEY` | derselbe Schlüssel wie oben |
+| `AGENTEN_ADMIN_KEY` | langer, zufälliger Schlüssel (mind. 16 Zeichen) fürs Studio |
+| `AGENTEN_WEBHOOK_URL` | optional, Webhook für Benachrichtigungen (siehe oben) |
+| `AGENTEN_ANBIETER_NAME`, `AGENTEN_ANBIETER_TERMINLINK`, `AGENTEN_ANBIETER_EMAIL`, `AGENTEN_ANBIETER_TELEFON` | optional, dein Name und Kontakt auf der Demo-Seite (Terminlink z. B. Calendly) |
+| `AGENTEN_ANBIETER_IMPRESSUM`, `AGENTEN_ANBIETER_DATENSCHUTZ` | Links zu deinem Impressum und deiner Datenschutzerklärung (Fuß der Demo-Seite) |
+| `AGENTEN_BASIS_URL` | optional, eigene Domain für Demo-Links (Standard: die Netlify-Adresse) |
+| `AGENTEN_MODEL` | optional, Standard `claude-opus-5-5` |
+| `AGENTEN_TAGESLIMIT` | optional, Nachrichten pro Assistent und Tag (Standard 300, im Studio je Assistent änderbar) |
+
+Kosten: Bau eines Assistenten grob 0,05–0,20 $, eine Chat-Nachricht grob 0,01–0,03 $. Das Tageslimit schützt vor Missbrauch des öffentlichen Chats.
+
+**Rechtliches**: Werbe-Mails ohne vorherige Einwilligung sind in Deutschland auch an Betriebe grundsätzlich unzulässig (§ 7 UWG). Das Studio verschickt deshalb nichts selbst, sondern liefert Links, Texte und CSV. Vor dem Live-Gang muss der Betrieb den Chat in seiner Datenschutzerklärung nennen (Nachrichten gehen an Netlify und an Anthropic) und braucht mit dir einen Auftragsverarbeitungsvertrag. Link zur Datenschutzerklärung des Betriebs: `data-datenschutz="…"` an der Script-Zeile.
+
+Gespeichert wird in Netlify Blobs (Store `agenten`): Einstellungen, Zähler und Anfragen. Chat-Antworten liegen nur, bis das Chatfenster sie abholt.

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ihr KI-Assistent – Live-Demo</title>
+<style>
+  :root {
+    --f: #2563eb; --ft: #fff;
+    --bg: #f4f5f7; --karte: #fff; --text: #111827; --leise: #4b5563; --linie: #e5e7eb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { background: var(--karte); border-bottom: 1px solid var(--linie); }
+  header.top .wrap { display: flex; align-items: center; gap: 14px; min-height: 68px; }
+  .marke { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .marke .logo { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid var(--linie); display: grid; place-items: center; overflow: hidden; flex: none; }
+  .marke .logo img { max-width: 88%; max-height: 88%; object-fit: contain; }
+  .marke .logo span { font-weight: 700; color: var(--f); }
+  .marke b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .marke small { color: var(--leise); font-size: 13px; }
+  .pille { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--f); background: color-mix(in srgb, var(--f) 10%, #fff); border: 1px solid color-mix(in srgb, var(--f) 30%, #fff); padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+
+  .held { padding: 40px 0 18px; }
+  .held h1 { font-size: clamp(26px, 4vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+  .held p { margin: 0; color: var(--leise); max-width: 720px; font-size: 17px; }
+
+  .buehne { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; padding: 18px 0 40px; align-items: stretch; }
+  .browser { background: var(--karte); border-radius: 16px; overflow: hidden; border: 1px solid var(--linie); box-shadow: 0 18px 50px -24px rgba(0,0,0,.35); display: flex; flex-direction: column; min-height: 640px; }
+  .browser .leiste { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #eef0f3; border-bottom: 1px solid var(--linie); }
+  .browser .leiste i { width: 11px; height: 11px; border-radius: 50%; background: #d1d5db; }
+  .browser .leiste .adresse { margin-left: 8px; flex: 1; background: #fff; border-radius: 8px; padding: 5px 12px; font-size: 13px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .browser iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+  .ersatz { flex: 1; display: flex; flex-direction: column; }
+  .ersatz .band { background: var(--f); color: var(--ft); padding: 48px 36px; }
+  .ersatz .band .logo { width: 64px; height: 64px; background: #fff; border-radius: 14px; display: grid; place-items: center; overflow: hidden; margin-bottom: 18px; }
+  .ersatz .band .logo img { max-width: 86%; max-height: 86%; object-fit: contain; }
+  .ersatz .band h2 { margin: 0 0 8px; font-size: 30px; line-height: 1.2; }
+  .ersatz .band p { margin: 0; opacity: .9; max-width: 520px; }
+  .ersatz .zeilen { padding: 30px 36px; display: grid; gap: 12px; }
+  .ersatz .zeilen div { height: 12px; border-radius: 6px; background: #eceef1; }
+  .ersatz .zeilen div:nth-child(2) { width: 85%; } .ersatz .zeilen div:nth-child(3) { width: 70%; } .ersatz .zeilen div:nth-child(5) { width: 60%; }
+  .ersatz .hinweis { margin: auto 36px 28px; font-size: 13px; color: var(--leise); }
+
+  .chat { min-height: 640px; display: flex; flex-direction: column; gap: 10px; }
+  .chat .rahmen { flex: 1; min-height: 600px; }
+  .chat .unter { font-size: 13px; color: var(--leise); text-align: center; }
+
+  section.punkte { background: var(--karte); border-top: 1px solid var(--linie); border-bottom: 1px solid var(--linie); padding: 40px 0; }
+  .raster { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .punkt h3 { margin: 10px 0 6px; font-size: 17px; }
+  .punkt p { margin: 0; color: var(--leise); font-size: 15px; }
+  .punkt .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--f) 12%, #fff); color: var(--f); }
+  .punkt .ic svg { width: 22px; height: 22px; }
+
+  section.cta { padding: 44px 0 56px; }
+  .cta .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 18px; padding: 30px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  .cta h2 { margin: 0 0 6px; font-size: 24px; }
+  .cta p { margin: 0; color: var(--leise); }
+  .cta .knoepfe { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 12px; font-weight: 600; text-decoration: none; border: 1px solid transparent; cursor: pointer; font-size: 15px; }
+  .knopf.voll { background: var(--f); color: var(--ft); }
+  .knopf.rand { border-color: var(--linie); background: #fff; color: var(--text); }
+
+  footer { color: var(--leise); font-size: 13px; padding: 0 0 36px; }
+  footer .wrap { display: flex; gap: 16px; flex-wrap: wrap; }
+  footer .rechts { margin-left: auto; display: flex; gap: 14px; }
+
+  .meldung { max-width: 560px; margin: 80px auto; background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; padding: 28px; text-align: center; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 980px) {
+    .buehne { grid-template-columns: 1fr; }
+    .chat { order: -1; min-height: 0; }
+    .chat .rahmen { min-height: 70vh; height: 70vh; }
+    .browser { min-height: 460px; }
+    .raster { grid-template-columns: 1fr; }
+    .cta .knoepfe { margin-left: 0; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 16px; }
+    .held { padding-top: 26px; }
+    .pille { display: none; }
+    .ersatz .band, .ersatz .zeilen { padding-left: 22px; padding-right: 22px; }
+  }
+</style>
+</head>
+<body>
+<div id="laden" class="meldung">Die Demo wird geladen …</div>
+<div id="fehler" class="meldung" hidden></div>
+
+<div id="seite" hidden>
+  <header class="top">
+    <div class="wrap">
+      <div class="marke">
+        <div class="logo" id="kopfLogo"></div>
+        <div><b id="kopfName"></b><small id="kopfOrt"></small></div>
+      </div>
+      <span class="pille">Persönliche Live-Demo</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap held">
+      <h1 id="titel"></h1>
+      <p id="untertitel"></p>
+    </div>
+
+    <div class="wrap buehne">
+      <div class="browser">
+        <div class="leiste"><i></i><i></i><i></i><div class="adresse" id="adresse"></div></div>
+        <iframe id="vorschau" title="Vorschau der Website" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-same-origin allow-scripts" hidden></iframe>
+        <div class="ersatz" id="ersatz" hidden>
+          <div class="band"><div class="logo" id="ersatzLogo"></div><h2 id="ersatzName"></h2><p id="ersatzText"></p></div>
+          <div class="zeilen"><div></div><div></div><div></div><div></div><div></div></div>
+          <p class="hinweis">So würde der Assistent auf Ihrer Website erscheinen: als Chat-Fenster unten rechts, in Ihren Farben und mit Ihrem Logo.</p>
+        </div>
+      </div>
+      <div class="chat">
+        <div class="rahmen" id="chat"></div>
+        <div class="unter">Probieren Sie es aus: Stellen Sie eine Frage wie ein Kunde oder fragen Sie nach einem Termin.</div>
+      </div>
+    </div>
+
+    <section class="punkte">
+      <div class="wrap raster">
+        <div class="punkt">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Antwortet rund um die Uhr</h3>
+          <p>Kennt Ihre Leistungen, Zeiten und Kontaktdaten aus Ihrer Website und beantwortet Fragen sofort, auch abends und am Wochenende.</p>
+        </div>
+        <div class="punkt">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></div>
+          <h3>Nimmt Anfragen und Termine auf</h3>
+          <p>Fragt nach Anliegen, Name, Telefonnummer und Wunschtermin. Sie bekommen jede Anfrage fertig zusammengefasst.</p>
+        </div>
+        <div class="punkt">
+          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+          <h3>Sie werden sofort benachrichtigt</h3>
+          <p>Per Mail oder WhatsApp, auf Wunsch direkt mit Eintrag in Ihren Kalender. Kein Anruf geht mehr verloren, weil gerade niemand am Telefon ist.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta" id="cta" hidden>
+      <div class="wrap">
+        <div class="karte">
+          <div>
+            <h2>Gefällt Ihnen Ihr Assistent?</h2>
+            <p id="ctaText">Ich richte ihn auf Ihrer Website ein und passe ihn an Ihre Abläufe an.</p>
+          </div>
+          <div class="knoepfe" id="ctaKnoepfe"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span id="fussText"></span>
+      <span class="rechts" id="fussLinks"></span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(location.search);
+  var id = params.get("id") || "";
+  var vorschau = params.has("vorschau");
+  var $ = function (s) { return document.getElementById(s); };
+
+  function fehler(text) {
+    $("laden").hidden = true;
+    $("fehler").hidden = false;
+    $("fehler").textContent = text;
+  }
+  function logo(ziel, url, name) {
+    ziel.textContent = "";
+    var initial = (name || "?").trim().charAt(0).toUpperCase();
+    if (!url) { var s = document.createElement("span"); s.textContent = initial; ziel.appendChild(s); return; }
+    var img = document.createElement("img");
+    img.alt = "";
+    img.src = url;
+    img.onerror = function () { ziel.textContent = ""; var s = document.createElement("span"); s.textContent = initial; ziel.appendChild(s); };
+    ziel.appendChild(img);
+  }
+  function textFarbe(hex) {
+    var h = hex.replace("#", "");
+    var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.45 ? "#111827" : "#ffffff";
+  }
+  function link(text, href, klasse) {
+    var a = document.createElement("a");
+    a.textContent = text;
+    a.href = href;
+    if (klasse) a.className = klasse;
+    if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; }
+    return a;
+  }
+
+  if (!/^[A-Za-z0-9_-]{10,16}$/.test(id)) return fehler("Dieser Demo-Link ist unvollständig. Bitte den ganzen Link aus der Mail öffnen.");
+
+  fetch("/api/agenten/agent?id=" + encodeURIComponent(id))
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Die Demo wurde nicht gefunden."); return d; }); })
+    .then(function (d) {
+      var a = d.agent, an = d.anbieter || {};
+      if (a.status === "baut") return fehler("Diese Demo wird gerade erstellt. Bitte in ein, zwei Minuten neu laden.");
+      if (a.status !== "fertig") return fehler("Diese Demo ist gerade nicht verfügbar.");
+
+      var farbe = /^#[0-9a-f]{6}$/i.test(a.farbe) ? a.farbe : "#2563eb";
+      document.documentElement.style.setProperty("--f", farbe);
+      document.documentElement.style.setProperty("--ft", textFarbe(farbe));
+      var name = a.betrieb || "Ihr Betrieb";
+      var host = "";
+      try { host = new URL(a.website).hostname.replace(/^www\./, ""); } catch (e) { /* leer */ }
+      document.title = "KI-Assistent für " + name + " – Live-Demo";
+
+      logo($("kopfLogo"), a.logo, name);
+      $("kopfName").textContent = name;
+      $("kopfOrt").textContent = [a.branche, a.ort].filter(Boolean).join(" · ");
+      var sie = a.anrede !== "du";
+      $("titel").textContent = (sie ? "Ihr" : "Dein") + " KI-Assistent für " + name;
+      $("untertitel").textContent = "Gebaut aus den Inhalten von " + (host || "der Website") + ". Er beantwortet Fragen " + (sie ? "Ihrer" : "deiner") + " Kunden und nimmt Anfragen und Terminwünsche auf. Probieren Sie ihn direkt aus, so wie es ein Kunde tun würde.";
+      $("adresse").textContent = a.website || "";
+
+      if (a.einbettbar && a.website) {
+        var f = $("vorschau");
+        f.src = a.website;
+        f.hidden = false;
+      } else {
+        $("ersatz").hidden = false;
+        logo($("ersatzLogo"), a.logo, name);
+        $("ersatzName").textContent = name;
+        $("ersatzText").textContent = a.kurzbeschreibung || "";
+      }
+
+      // Kontakt zum Anbieter (dir), z. B. Calendly-Link fürs Gespräch.
+      var knoepfe = $("ctaKnoepfe");
+      if (an.terminLink) knoepfe.appendChild(link("Gespräch vereinbaren", an.terminLink, "knopf voll"));
+      if (an.telefon) knoepfe.appendChild(link("Anrufen", "tel:" + an.telefon.replace(/[^\d+]/g, ""), "knopf rand"));
+      if (an.email) knoepfe.appendChild(link("E-Mail schreiben", "mailto:" + an.email + "?subject=" + encodeURIComponent("KI-Assistent für " + name), "knopf rand"));
+      if (knoepfe.children.length) {
+        $("cta").hidden = false;
+        if (an.name) $("ctaText").textContent = an.name + " richtet den Assistenten auf " + (sie ? "Ihrer" : "deiner") + " Website ein und passt ihn an " + (sie ? "Ihre" : "deine") + " Abläufe an.";
+      }
+
+      $("fussText").textContent = "Demo-Version" + (an.name ? " von " + an.name : "") + ". Antworten der KI können Fehler enthalten.";
+      if (an.impressum) $("fussLinks").appendChild(link("Impressum", an.impressum));
+      if (an.datenschutz) $("fussLinks").appendChild(link("Datenschutz", an.datenschutz));
+
+      $("laden").hidden = true;
+      $("seite").hidden = false;
+
+      var s = document.createElement("script");
+      s.src = "widget.js";
+      s.setAttribute("data-agent", id);
+      s.setAttribute("data-ziel", "#chat");
+      if (an.datenschutz) s.setAttribute("data-datenschutz", an.datenschutz);
+      document.body.appendChild(s);
+
+      // Aufruf melden (einmal pro Sitzung, nicht in der eigenen Vorschau aus dem Studio).
+      var merk = "kia-gesehen:" + id;
+      var gesehen = false;
+      try { gesehen = sessionStorage.getItem(merk) === "1"; sessionStorage.setItem(merk, "1"); } catch (e) { /* privat */ }
+      if (!vorschau && !gesehen) {
+        fetch("/api/agenten/agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: id, ereignis: "demo_geoeffnet" }) }).catch(function () {});
+      }
+    })
+    .catch(function (err) { fehler(err.message || "Die Demo konnte nicht geladen werden."); });
+})();
+</script>
+</body>
+</html>

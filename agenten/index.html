@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Agenten-Studio</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --karte: #ffffff; --text: #0f172a; --leise: #5b6475; --linie: #e3e6eb; --feld: #ffffff;
+    --akzent: #4f46e5; --akzent-t: #fff; --gut: #047857; --gut-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb; --rot: #b91c1c; --rot-bg: #fef2f2;
+    --schatten: 0 1px 2px rgba(15,23,42,.06), 0 8px 24px -12px rgba(15,23,42,.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b0d12; --karte: #141821; --text: #e8ebf1; --leise: #9aa3b2; --linie: #262c38; --feld: #0f131a;
+      --akzent: #818cf8; --akzent-t: #0b0d12; --gut: #34d399; --gut-bg: #0f2a22; --warn: #fbbf24; --warn-bg: #2a2110; --rot: #f87171; --rot-bg: #2a1414;
+      --schatten: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  a { color: var(--akzent); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header.top { border-bottom: 1px solid var(--linie); background: var(--karte); }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+  header.top b { font-size: 16px; letter-spacing: -0.01em; }
+  header.top .rechts { margin-left: auto; display: flex; gap: 8px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  .leise { color: var(--leise); }
+  .klein { font-size: 13px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 20px; box-shadow: var(--schatten); }
+  main { padding: 24px 0 60px; display: grid; gap: 18px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 5px; }
+  input[type=text], input[type=url], input[type=email], input[type=password], input[type=number], textarea, select {
+    width: 100%; font: inherit; color: var(--text); background: var(--feld); border: 1px solid var(--linie); border-radius: 10px; padding: 10px 12px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 22%, transparent); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.45; }
+  .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .knopf:hover { border-color: color-mix(in srgb, var(--akzent) 50%, var(--linie)); }
+  .knopf.voll { background: var(--akzent); color: var(--akzent-t); border-color: var(--akzent); }
+  .knopf.rot { color: var(--rot); }
+  .knopf:disabled { opacity: .55; cursor: default; }
+  .knopf.mini { min-height: 32px; padding: 0 10px; font-size: 13px; }
+  .reihe { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .reihe > .wachsen { flex: 1 1 240px; }
+  .raster2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .hinweis { border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .hinweis.warn { background: var(--warn-bg); color: var(--warn); }
+  .hinweis.rot { background: var(--rot-bg); color: var(--rot); }
+  .hinweis.gut { background: var(--gut-bg); color: var(--gut); }
+  details summary { cursor: pointer; font-weight: 600; }
+
+  .zahlen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .zahl { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 14px 16px; }
+  .zahl b { display: block; font-size: 24px; letter-spacing: -0.02em; }
+  .zahl span { font-size: 13px; color: var(--leise); }
+
+  .werkzeug { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .werkzeug input { max-width: 260px; }
+  .liste { display: grid; gap: 10px; }
+  .agent { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 12px 14px; }
+  .agent .logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; border: 1px solid var(--linie); display: grid; place-items: center; overflow: hidden; font-weight: 700; color: #334155; }
+  .agent .logo img { max-width: 86%; max-height: 86%; object-fit: contain; }
+  .agent .name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agent .meta { font-size: 13px; color: var(--leise); display: flex; gap: 10px; flex-wrap: wrap; }
+  .agent .aktionen { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .marke { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--linie); }
+  .marke.baut { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+  .marke.fehler { color: var(--rot); background: var(--rot-bg); border-color: transparent; }
+  .marke.live { color: var(--gut); background: var(--gut-bg); border-color: transparent; }
+  .punkt { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dreh { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: d .8s linear infinite; display: inline-block; }
+  @keyframes d { to { transform: rotate(360deg); } }
+  .leer { text-align: center; padding: 36px 16px; color: var(--leise); }
+
+  dialog { border: 0; padding: 0; border-radius: 16px; width: min(860px, calc(100vw - 24px)); max-height: calc(100vh - 24px); background: var(--karte); color: var(--text); box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(10,12,18,.55); }
+  .dkopf { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--linie); position: sticky; top: 0; background: var(--karte); z-index: 1; }
+  .dkopf b { font-size: 16px; }
+  .dkopf .rechts { margin-left: auto; display: flex; gap: 8px; }
+  .tabs { display: flex; gap: 4px; padding: 10px 20px 0; border-bottom: 1px solid var(--linie); overflow-x: auto; }
+  .tabs button { border: 0; background: none; color: var(--leise); font: inherit; font-weight: 600; padding: 8px 12px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--akzent); }
+  .dinhalt { padding: 20px; display: grid; gap: 14px; }
+  .dfuss { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--linie); position: sticky; bottom: 0; background: var(--karte); flex-wrap: wrap; }
+  .dfuss .rechts { margin-left: auto; display: flex; gap: 8px; }
+  pre.code { background: var(--feld); border: 1px solid var(--linie); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+  .anfrage { border: 1px solid var(--linie); border-radius: 12px; padding: 12px 14px; }
+  .anfrage b { display: block; }
+  .anfrage .zeit { font-size: 12.5px; color: var(--leise); }
+  .anfrage details { margin-top: 8px; font-size: 13px; }
+  .anfrage details pre { white-space: pre-wrap; font: inherit; color: var(--leise); margin: 6px 0 0; }
+  .farbe { display: flex; gap: 8px; align-items: center; }
+  .farbe input[type=color] { width: 46px; height: 42px; padding: 2px; border: 1px solid var(--linie); border-radius: 10px; background: var(--feld); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 99; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 760px) {
+    .raster2 { grid-template-columns: 1fr; }
+    .zahlen { grid-template-columns: repeat(2, 1fr); }
+    .agent { grid-template-columns: 44px minmax(0, 1fr); }
+    .agent .aktionen { grid-column: 1 / -1; justify-content: flex-start; }
+  }
+  @media (max-width: 520px) { .wrap { padding: 0 16px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <b>Agenten-Studio</b>
+    <span class="leise klein">KI-Assistenten für lokale Betriebe</span>
+    <div class="rechts" id="kopfKnoepfe" hidden>
+      <button class="knopf mini" id="abmelden" type="button">Abmelden</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Anmeldung -->
+  <section class="karte" id="anmeldung" hidden>
+    <h2>Anmelden</h2>
+    <p class="leise klein">Gib den Schlüssel ein, den du in Netlify als <code>AGENTEN_ADMIN_KEY</code> hinterlegt hast.</p>
+    <form id="anmeldeForm" class="reihe">
+      <div class="wachsen"><label for="schluessel">Schlüssel</label><input id="schluessel" type="password" autocomplete="current-password" required></div>
+      <label class="klein" style="display:flex;gap:6px;align-items:center;margin:0 0 10px;font-weight:500"><input type="checkbox" id="merken"> auf diesem Gerät merken</label>
+      <button class="knopf voll" type="submit">Anmelden</button>
+    </form>
+    <p class="hinweis rot" id="anmeldeFehler" hidden></p>
+  </section>
+
+  <div id="studio" hidden style="display:grid;gap:18px">
+    <div id="einrichtung"></div>
+
+    <section class="zahlen" aria-label="Überblick">
+      <div class="zahl"><b id="zAgenten">0</b><span>Assistenten</span></div>
+      <div class="zahl"><b id="zAufrufe">0</b><span>Demo-Aufrufe</span></div>
+      <div class="zahl"><b id="zGespraeche">0</b><span>Gespräche</span></div>
+      <div class="zahl"><b id="zAnfragen">0</b><span>Anfragen</span></div>
+    </section>
+
+    <!-- Neuer Assistent -->
+    <section class="karte">
+      <h2>Neuen Assistenten bauen</h2>
+      <p class="leise klein" style="margin:0 0 14px">Website-Adresse eingeben. Logo, Farbe und Wissen werden automatisch übernommen (dauert meist 1–2 Minuten).</p>
+      <form id="neuForm" class="reihe">
+        <div class="wachsen"><label for="neuWebsite">Website des Betriebs</label><input id="neuWebsite" type="text" inputmode="url" placeholder="z. B. mueller-dach.de" required></div>
+        <div style="flex:1 1 160px"><label for="neuName">Ansprechpartner <span class="leise">(optional)</span></label><input id="neuName" type="text"></div>
+        <div style="flex:1 1 200px"><label for="neuEmail">E-Mail <span class="leise">(optional)</span></label><input id="neuEmail" type="email"></div>
+        <button class="knopf voll" type="submit" id="neuKnopf">Assistent bauen</button>
+      </form>
+      <details style="margin-top:16px">
+        <summary>Mehrere Betriebe auf einmal</summary>
+        <p class="leise klein">Eine Zeile pro Betrieb: <code>Website; Ansprechpartner; E-Mail</code> (Name und Mail optional, Trennzeichen <code>;</code>, <code>,</code> oder Tab). Oder eine CSV-Datei wählen. Pro Durchgang werden je 25 angelegt.</p>
+        <textarea id="massenText" rows="6" placeholder="mueller-dach.de; Peter Müller; info@mueller-dach.de&#10;fahrschule-beispiel.de&#10;salon-schnitt.de; Anna Schnitt"></textarea>
+        <div class="reihe" style="margin-top:10px">
+          <input type="file" id="massenDatei" accept=".csv,.txt,text/csv" style="flex:1 1 220px">
+          <button class="knopf" type="button" id="massenKnopf">Alle anlegen</button>
+        </div>
+        <p class="klein leise" id="massenStatus"></p>
+      </details>
+    </section>
+
+    <!-- Liste -->
+    <section>
+      <div class="werkzeug">
+        <h2 style="margin:0">Assistenten</h2>
+        <input type="text" id="suche" placeholder="Suchen …" aria-label="Assistenten suchen" style="margin-left:auto">
+        <select id="filter" aria-label="Filter" style="width:auto">
+          <option value="">Alle</option><option value="demo">Demos</option><option value="live">Live</option><option value="getestet">Demo geöffnet</option><option value="fehler">Mit Fehler</option>
+        </select>
+        <button class="knopf mini" type="button" id="exportKnopf">CSV-Export</button>
+        <button class="knopf mini" type="button" id="neuLaden">Aktualisieren</button>
+      </div>
+      <div class="liste" id="liste"></div>
+    </section>
+
+    <section class="karte">
+      <details>
+        <summary>Text zum Verschicken der Demo-Links</summary>
+        <p class="leise klein">Vorlage für „Text kopieren“. Platzhalter: <code>{betrieb}</code>, <code>{name}</code>, <code>{anrede}</code> (Hallo Herr/Frau … bzw. Guten Tag), <code>{link}</code>, <code>{absender}</code>. Wird nur in diesem Browser gespeichert.</p>
+        <textarea id="vorlage" rows="10"></textarea>
+        <div class="reihe" style="margin-top:8px">
+          <div class="wachsen"><label for="absender">Dein Name (für {absender})</label><input id="absender" type="text"></div>
+          <button class="knopf" type="button" id="vorlageZurueck">Vorlage zurücksetzen</button>
+        </div>
+        <p class="hinweis warn" style="margin-top:12px">Wichtig: Unaufgeforderte Werbe-Mails sind in Deutschland auch an Betriebe grundsätzlich unzulässig (§ 7 UWG). Schick den Link deshalb nach einem ersten Kontakt (Telefonat, Besuch, Messe) oder wenn der Betrieb zugestimmt hat.</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<!-- Bearbeiten -->
+<dialog id="dialog" aria-labelledby="dTitel">
+  <div class="dkopf">
+    <b id="dTitel">Assistent</b>
+    <span class="marke" id="dStatus"></span>
+    <div class="rechts">
+      <a class="knopf mini" id="dDemo" target="_blank" rel="noopener">Demo öffnen</a>
+      <button class="knopf mini" type="button" id="dZu" aria-label="Schließen">✕</button>
+    </div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="einstellungen" aria-selected="true">Einstellungen</button>
+    <button type="button" role="tab" data-tab="wissen" aria-selected="false">Wissen</button>
+    <button type="button" role="tab" data-tab="anfragen" aria-selected="false">Anfragen <span id="dAnfragenZahl"></span></button>
+    <button type="button" role="tab" data-tab="einbauen" aria-selected="false">Einbauen</button>
+    <button type="button" role="tab" data-tab="verkauf" aria-selected="false">Fürs Gespräch</button>
+  </div>
+  <form id="dForm">
+    <div class="dinhalt" data-panel="einstellungen">
+      <p class="hinweis rot" id="dFehler" hidden></p>
+      <div class="raster2">
+        <div><label for="f_betrieb">Betrieb</label><input id="f_betrieb" name="betrieb" type="text"></div>
+        <div><label for="f_assistentName">Name des Assistenten</label><input id="f_assistentName" name="assistentName" type="text"></div>
+        <div><label for="f_branche">Branche</label><input id="f_branche" name="branche" type="text"></div>
+        <div><label for="f_ort">Ort</label><input id="f_ort" name="ort" type="text"></div>
+        <div><label for="f_website">Website</label><input id="f_website" name="website" type="text"></div>
+        <div><label for="f_logo">Logo (Bild-Adresse)</label><input id="f_logo" name="logo" type="text"></div>
+        <div>
+          <label for="f_farbeText">Farbe</label>
+          <div class="farbe"><input type="color" id="f_farbeWahl" aria-label="Farbe wählen"><input id="f_farbeText" name="farbe" type="text" maxlength="7"></div>
+        </div>
+        <div class="raster2" style="gap:10px">
+          <div><label for="f_anrede">Anrede</label><select id="f_anrede" name="anrede"><option value="sie">Sie</option><option value="du">du</option></select></div>
+          <div><label for="f_modus">Modus</label><select id="f_modus" name="modus"><option value="demo">Demo</option><option value="live">Live (Kunde)</option></select></div>
+        </div>
+      </div>
+      <div><label for="f_kurzbeschreibung">Kurzbeschreibung</label><input id="f_kurzbeschreibung" name="kurzbeschreibung" type="text"></div>
+      <div><label for="f_begruessung">Begrüßung</label><textarea id="f_begruessung" name="begruessung" rows="2" style="min-height:0"></textarea></div>
+      <div><label for="f_vorschlaege">Vorschläge im Chat <span class="leise">(eine Frage pro Zeile, höchstens 4)</span></label><textarea id="f_vorschlaege" name="vorschlaege" rows="3" style="min-height:0"></textarea></div>
+      <div class="raster2">
+        <div><label for="f_telefon">Telefon</label><input id="f_telefon" name="telefon" type="text"></div>
+        <div><label for="f_email">E-Mail des Betriebs</label><input id="f_email" name="email" type="text"></div>
+        <div><label for="f_adresse">Adresse</label><input id="f_adresse" name="adresse" type="text"></div>
+        <div><label for="f_oeffnungszeiten">Öffnungszeiten</label><input id="f_oeffnungszeiten" name="oeffnungszeiten" type="text"></div>
+        <div><label for="f_buchungslink">Buchungslink des Betriebs <span class="leise">(optional, z. B. Calendly)</span></label><input id="f_buchungslink" name="buchungslink" type="text"></div>
+        <div><label for="f_benachrichtigungEmail">Anfragen schicken an <span class="leise">(geht im Webhook mit)</span></label><input id="f_benachrichtigungEmail" name="benachrichtigungEmail" type="text"></div>
+        <div><label for="f_kontaktName">Ansprechpartner (für dich)</label><input id="f_kontaktName" name="kontaktName" type="text"></div>
+        <div><label for="f_kontaktEmail">E-Mail Ansprechpartner (für dich)</label><input id="f_kontaktEmail" name="kontaktEmail" type="text"></div>
+        <div><label for="f_tageslimit">Höchstens Nachrichten pro Tag</label><input id="f_tageslimit" name="tageslimit" type="number" min="0" max="5000"></div>
+      </div>
+    </div>
+
+    <div class="dinhalt" data-panel="wissen" hidden>
+      <p class="leise klein" style="margin:0">Aus diesem Text beantwortet der Assistent alle Fragen. Ergänze, was fehlt (Preise, Einzugsgebiet, Notdienst, Ablauf), und lösche, was nicht stimmt. Was hier nicht steht, sagt der Assistent nicht.</p>
+      <textarea id="f_wissen" name="wissen" rows="22" style="font-size:14px"></textarea>
+      <p class="klein leise" id="wissenZaehler"></p>
+    </div>
+
+    <div class="dinhalt" data-panel="anfragen" hidden>
+      <div id="dAnfragen"></div>
+    </div>
+
+    <div class="dinhalt" data-panel="einbauen" hidden>
+      <p style="margin:0">Diese Zeile auf der Website des Betriebs vor <code>&lt;/body&gt;</code> einfügen (WordPress: z. B. über ein Plugin für Header/Footer-Code, Wix/Jimdo: „Eigener Code“). Danach den Modus auf <b>Live</b> stellen.</p>
+      <pre class="code" id="einbauCode"></pre>
+      <div><button class="knopf mini" type="button" id="einbauKopieren">Code kopieren</button></div>
+      <p class="hinweis warn" style="margin:0">Vor dem Live-Gang: Der Betrieb muss den Chat in seiner Datenschutzerklärung nennen (Nachrichten gehen an deinen Server bei Netlify und an Anthropic zur KI-Antwort). Den Link zu seiner Datenschutzerklärung kannst du mit <code>data-datenschutz="…"</code> im Code ergänzen.</p>
+    </div>
+
+    <div class="dinhalt" data-panel="verkauf" hidden>
+      <div><h2>Was auf der Website fehlt</h2><p class="leise klein" style="margin:0 0 8px">Gute Aufhänger fürs Gespräch: Diese Fragen stellen Kunden, die Website beantwortet sie aber nicht.</p><ul id="dLuecken" style="margin:0;padding-left:20px"></ul></div>
+      <div><h2>Zahlen</h2><p id="dZahlen" class="leise" style="margin:0"></p></div>
+      <div><h2>Nachricht mit Demo-Link</h2><pre class="code" id="dMailText"></pre><div style="margin-top:8px"><button class="knopf mini" type="button" id="dMailKopieren">Text kopieren</button></div></div>
+    </div>
+  </form>
+  <div class="dfuss">
+    <button class="knopf rot" type="button" id="dLoeschen">Löschen</button>
+    <button class="knopf" type="button" id="dNeuBauen">Website neu auslesen</button>
+    <div class="rechts">
+      <button class="knopf voll" type="button" id="dSpeichern">Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.getElementById(s); };
+  var SCHLUESSEL_MERK = "agenten-studio:schluessel";
+  var VORLAGE_MERK = "agenten-studio:vorlage";
+  var ABSENDER_MERK = "agenten-studio:absender";
+  var STANDARD_VORLAGE = "{anrede}\n\nich habe mir die Website von {betrieb} angesehen und daraus einen KI-Assistenten gebaut, der Ihre Kunden rund um die Uhr berät und Anfragen und Terminwünsche direkt für Sie aufnimmt.\n\nSie können ihn hier ausprobieren, wie ein Kunde es tun würde:\n{link}\n\nWenn er Ihnen gefällt, richte ich ihn auf Ihrer Website ein. Ich freue mich über eine kurze Rückmeldung.\n\nViele Grüße\n{absender}";
+
+  var schluessel = "";
+  var agenten = [];
+  var aktuell = null; // Agent im Dialog
+  var aktuellLink = "";
+  var pollTimer = null;
+
+  /* ---------- Hilfen ---------- */
+  function lies(k, s) { try { return (s || localStorage).getItem(k) || ""; } catch (e) { return ""; } }
+  function schreib(k, v, s) { try { (s || localStorage).setItem(k, v); } catch (e) { /* privat */ } }
+  function weg(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* privat */ } }
+  function toast(text) {
+    var t = $("toast");
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  function kopiere(text, meldung) {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+      .then(function () { toast(meldung || "Kopiert"); })
+      .catch(function () { window.prompt("Zum Kopieren:", text); });
+  }
+  function datum(ms) {
+    if (!ms) return "–";
+    var d = new Date(ms);
+    return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  }
+  function host(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url || ""; } }
+  function el(tag, attrs, kinder) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "class") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    (kinder || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function logo(url, name) {
+    var box = el("div", { class: "logo" });
+    var initial = (name || "?").trim().charAt(0).toUpperCase() || "?";
+    if (url) {
+      var img = el("img", { alt: "", src: url, loading: "lazy" });
+      img.onerror = function () { box.textContent = initial; };
+      box.appendChild(img);
+    } else box.textContent = initial;
+    return box;
+  }
+
+  function api(body) {
+    return fetch("/api/agenten/admin", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + schluessel },
+      body: JSON.stringify(body),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 401) { abmelden(); throw new Error(d.error || "Der Schlüssel stimmt nicht."); }
+        if (!r.ok) throw new Error(d.error || "Fehler " + r.status);
+        return d;
+      });
+    });
+  }
+
+  /* ---------- Anmeldung ---------- */
+  function zeigeAnmeldung(fehler) {
+    $("studio").hidden = true;
+    $("kopfKnoepfe").hidden = true;
+    $("anmeldung").hidden = false;
+    $("anmeldeFehler").hidden = !fehler;
+    $("anmeldeFehler").textContent = fehler || "";
+    $("schluessel").focus();
+  }
+  function abmelden() {
+    schluessel = "";
+    weg(SCHLUESSEL_MERK);
+    clearTimeout(pollTimer);
+    zeigeAnmeldung();
+  }
+  $("abmelden").addEventListener("click", abmelden);
+  $("anmeldeForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    schluessel = $("schluessel").value.trim();
+    ladeListe().then(function () {
+      schreib(SCHLUESSEL_MERK, schluessel, $("merken").checked ? localStorage : sessionStorage);
+      $("schluessel").value = "";
+    }).catch(function (err) { zeigeAnmeldung(err.message); });
+  });
+
+  /* ---------- Liste ---------- */
+  function ladeListe() {
+    return api({ aktion: "liste" }).then(function (d) {
+      agenten = d.agenten || [];
+      $("anmeldung").hidden = true;
+      $("studio").hidden = false;
+      $("kopfKnoepfe").hidden = false;
+      var e = $("einrichtung");
+      e.textContent = "";
+      if (!d.kiBereit) e.appendChild(el("p", { class: "hinweis rot", text: "ANTHROPIC_API_KEY fehlt in Netlify – ohne ihn kann kein Assistent gebaut werden und keiner antworten." }));
+      if (!d.webhook) e.appendChild(el("p", { class: "hinweis warn", text: "Tipp: Mit AGENTEN_WEBHOOK_URL (z. B. ein Make-Webhook) bekommst du sofort Bescheid, wenn ein Betrieb seine Demo öffnet oder jemand eine Anfrage stellt." }));
+      zeichneListe();
+      clearTimeout(pollTimer);
+      if (agenten.some(function (a) { return a.status === "baut"; })) pollTimer = setTimeout(function () { ladeListe().catch(function () {}); }, 5000);
+    });
+  }
+
+  function passt(a) {
+    var q = $("suche").value.trim().toLowerCase();
+    var f = $("filter").value;
+    if (q && [a.betrieb, a.website, a.ort, a.branche, a.kontaktName, a.kontaktEmail].join(" ").toLowerCase().indexOf(q) < 0) return false;
+    if (f === "demo" || f === "live") return a.modus === f;
+    if (f === "getestet") return a.statistik && a.statistik.aufrufe > 0;
+    if (f === "fehler") return a.status === "fehler";
+    return true;
+  }
+
+  function statusMarke(a) {
+    if (a.status === "baut") {
+      var haengt = Date.now() - a.createdAt > 15 * 60 * 1000;
+      return el("span", { class: "marke " + (haengt ? "fehler" : "baut") }, [haengt ? null : el("i", { class: "dreh" }), document.createTextNode(haengt ? "hängt – neu auslesen" : "wird gebaut")]);
+    }
+    if (a.status === "fehler") return el("span", { class: "marke fehler", text: "Fehler" });
+    return el("span", { class: "marke" + (a.modus === "live" ? " live" : ""), text: a.modus === "live" ? "Live" : "Demo" });
+  }
+
+  function zeichneListe() {
+    var liste = $("liste");
+    liste.textContent = "";
+    var summe = { aufrufe: 0, gespraeche: 0, anfragen: 0 };
+    agenten.forEach(function (a) {
+      var s = a.statistik || {};
+      summe.aufrufe += s.aufrufe || 0;
+      summe.gespraeche += s.gespraeche || 0;
+      summe.anfragen += s.anfragen || 0;
+    });
+    $("zAgenten").textContent = agenten.length;
+    $("zAufrufe").textContent = summe.aufrufe;
+    $("zGespraeche").textContent = summe.gespraeche;
+    $("zAnfragen").textContent = summe.anfragen;
+
+    var sichtbar = agenten.filter(passt);
+    if (!sichtbar.length) {
+      liste.appendChild(el("div", { class: "karte leer", text: agenten.length ? "Keine Treffer." : "Noch keine Assistenten. Gib oben die Website eines Betriebs ein." }));
+      return;
+    }
+    sichtbar.forEach(function (a) {
+      var s = a.statistik || {};
+      var meta = el("div", { class: "meta" }, [
+        statusMarke(a),
+        el("span", { text: host(a.website) }),
+        a.status === "fertig" ? el("span", { text: (s.aufrufe || 0) + " Aufrufe · " + (s.gespraeche || 0) + " Gespräche · " + (s.anfragen || 0) + " Anfragen" }) : null,
+        s.letzterAufruf ? el("span", { text: "zuletzt geöffnet " + datum(s.letzterAufruf) }) : null,
+      ]);
+      if (a.status === "fehler" && a.fehler) meta.appendChild(el("span", { style: "color:var(--rot)", text: a.fehler }));
+      var aktionen = el("div", { class: "aktionen" });
+      if (a.status === "fertig") {
+        aktionen.appendChild(el("a", { class: "knopf mini", href: a.demoLink + "&vorschau", target: "_blank", rel: "noopener", text: "Demo" }));
+        var k1 = el("button", { class: "knopf mini", type: "button", text: "Link" });
+        k1.addEventListener("click", function () { kopiere(a.demoLink, "Demo-Link kopiert"); });
+        aktionen.appendChild(k1);
+        var k2 = el("button", { class: "knopf mini", type: "button", text: "Text" });
+        k2.addEventListener("click", function () { kopiere(mailText(a, a.demoLink), "Nachricht mit Link kopiert"); });
+        aktionen.appendChild(k2);
+      }
+      var k3 = el("button", { class: "knopf mini", type: "button", text: "Bearbeiten" });
+      k3.addEventListener("click", function () { oeffne(a.id); });
+      aktionen.appendChild(k3);
+
+      liste.appendChild(el("div", { class: "agent" }, [
+        logo(a.logo, a.betrieb || host(a.website)),
+        el("div", { style: "min-width:0" }, [el("div", { class: "name", text: a.betrieb || host(a.website) }), meta]),
+        aktionen,
+      ]));
+    });
+  }
+  $("suche").addEventListener("input", zeichneListe);
+  $("filter").addEventListener("change", zeichneListe);
+  $("neuLaden").addEventListener("click", function () { ladeListe().then(function () { toast("Aktualisiert"); }).catch(function (e) { toast(e.message); }); });
+
+  /* ---------- Neu anlegen ---------- */
+  $("neuForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var k = $("neuKnopf");
+    k.disabled = true;
+    k.textContent = "Wird angelegt …";
+    api({ aktion: "erstellen", website: $("neuWebsite").value, kontaktName: $("neuName").value, kontaktEmail: $("neuEmail").value })
+      .then(function () {
+        $("neuForm").reset();
+        toast("Wird gebaut – dauert meist 1–2 Minuten");
+        return ladeListe();
+      })
+      .catch(function (err) { toast(err.message); })
+      .then(function () { k.disabled = false; k.textContent = "Assistent bauen"; });
+  });
+
+  function leseZeilen(text) {
+    return text.split(/\r?\n/).map(function (z) { return z.trim(); }).filter(function (z) { return z && !/^website\b/i.test(z); }).map(function (z) {
+      var t = z.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function (x) { return x.replace(/^"|"$/g, "").trim(); });
+      var mail = t.filter(function (x) { return /@/.test(x); })[0] || "";
+      var rest = t.filter(function (x) { return x && x !== mail; });
+      var web = rest.filter(function (x) { return /\.[a-z]{2,}/i.test(x) && !/\s/.test(x); })[0] || "";
+      var name = rest.filter(function (x) { return x !== web; })[0] || "";
+      return { website: web, kontaktName: name, kontaktEmail: mail };
+    }).filter(function (e) { return e.website; });
+  }
+  $("massenDatei").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    f.text().then(function (t) { $("massenText").value = t; });
+  });
+  $("massenKnopf").addEventListener("click", function () {
+    var eintraege = leseZeilen($("massenText").value);
+    if (!eintraege.length) return toast("Keine Website-Adressen gefunden.");
+    if (!confirm(eintraege.length + " Assistenten anlegen? Jeder Bau kostet etwas KI-Guthaben (grob 0,05–0,20 $).")) return;
+    var k = $("massenKnopf");
+    k.disabled = true;
+    var fertig = 0, fehler = [];
+    var pakete = [];
+    for (var i = 0; i < eintraege.length; i += 25) pakete.push(eintraege.slice(i, i + 25));
+    pakete.reduce(function (kette, paket) {
+      return kette.then(function () {
+        $("massenStatus").textContent = "Lege an … " + fertig + " von " + eintraege.length;
+        return api({ aktion: "massen", eintraege: paket }).then(function (d) {
+          (d.ergebnisse || []).forEach(function (r) { if (r.ok) fertig++; else fehler.push(r.website + ": " + r.error); });
+        });
+      });
+    }, Promise.resolve())
+      .then(function () {
+        $("massenStatus").textContent = fertig + " angelegt" + (fehler.length ? ", " + fehler.length + " übersprungen: " + fehler.join(" · ") : "") + ". Die Assistenten werden jetzt gebaut.";
+        $("massenText").value = "";
+        return ladeListe();
+      })
+      .catch(function (err) { $("massenStatus").textContent = err.message; })
+      .then(function () { k.disabled = false; });
+  });
+
+  /* ---------- Export ---------- */
+  $("exportKnopf").addEventListener("click", function () {
+    var zeilen = [["Betrieb", "Website", "Ansprechpartner", "E-Mail", "Status", "Modus", "Demo-Link", "Aufrufe", "Gespräche", "Anfragen", "Zuletzt geöffnet", "Nachricht"]];
+    agenten.filter(passt).forEach(function (a) {
+      var s = a.statistik || {};
+      zeilen.push([a.betrieb, a.website, a.kontaktName, a.kontaktEmail, a.status, a.modus, a.demoLink, s.aufrufe || 0, s.gespraeche || 0, s.anfragen || 0, s.letzterAufruf ? new Date(s.letzterAufruf).toISOString() : "", a.status === "fertig" ? mailText(a, a.demoLink) : ""]);
+    });
+    var csv = zeilen.map(function (z) { return z.map(function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
+    var blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+    var a = el("a", { href: URL.createObjectURL(blob), download: "assistenten-" + new Date().toISOString().slice(0, 10) + ".csv" });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  /* ---------- Nachrichtentext ---------- */
+  function vorlage() { return lies(VORLAGE_MERK) || STANDARD_VORLAGE; }
+  function mailText(a, link) {
+    var name = (a.kontaktName || "").trim();
+    var anrede = name ? "Hallo " + name + "," : "Guten Tag,";
+    return vorlage()
+      .replace(/\{betrieb\}/g, a.betrieb || host(a.website))
+      .replace(/\{name\}/g, name)
+      .replace(/\{anrede\}/g, anrede)
+      .replace(/\{link\}/g, link)
+      .replace(/\{absender\}/g, lies(ABSENDER_MERK));
+  }
+  $("vorlage").value = vorlage();
+  $("absender").value = lies(ABSENDER_MERK);
+  $("vorlage").addEventListener("input", function () { schreib(VORLAGE_MERK, this.value); });
+  $("absender").addEventListener("input", function () { schreib(ABSENDER_MERK, this.value); });
+  $("vorlageZurueck").addEventListener("click", function () { weg(VORLAGE_MERK); $("vorlage").value = STANDARD_VORLAGE; });
+
+  /* ---------- Dialog ---------- */
+  var FELDER = ["betrieb", "assistentName", "branche", "ort", "website", "logo", "anrede", "modus", "kurzbeschreibung", "begruessung", "telefon", "email", "adresse", "oeffnungszeiten", "buchungslink", "benachrichtigungEmail", "kontaktName", "kontaktEmail", "tageslimit", "wissen"];
+
+  function tab(name) {
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === name)); });
+    document.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== name; });
+  }
+  document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { tab(b.getAttribute("data-tab")); }); });
+  $("dZu").addEventListener("click", function () { $("dialog").close(); });
+
+  function setzeFarbe(hex) {
+    $("f_farbeText").value = hex;
+    if (/^#[0-9a-f]{6}$/i.test(hex)) $("f_farbeWahl").value = hex;
+  }
+  $("f_farbeWahl").addEventListener("input", function () { $("f_farbeText").value = this.value; });
+  $("f_farbeText").addEventListener("input", function () { if (/^#[0-9a-f]{6}$/i.test(this.value)) $("f_farbeWahl").value = this.value; });
+  $("f_wissen").addEventListener("input", function () { $("wissenZaehler").textContent = this.value.length.toLocaleString("de-DE") + " von 30.000 Zeichen"; });
+
+  function oeffne(id) {
+    api({ aktion: "holen", id: id }).then(function (d) {
+      var a = d.agent;
+      aktuell = a;
+      aktuellLink = d.demoLink;
+      $("dTitel").textContent = a.betrieb || host(a.website);
+      var marke = statusMarke(a);
+      $("dStatus").className = marke.className;
+      $("dStatus").textContent = marke.textContent;
+      $("dDemo").href = d.demoLink + "&vorschau";
+      $("dDemo").hidden = a.status !== "fertig";
+      $("dFehler").hidden = !a.fehler;
+      $("dFehler").textContent = a.fehler || "";
+      FELDER.forEach(function (f) { var e = $("f_" + f); if (e) e.value = a[f] == null ? "" : a[f]; });
+      setzeFarbe(a.farbe || "#2563eb");
+      $("f_vorschlaege").value = (a.vorschlaege || []).join("\n");
+      $("f_wissen").dispatchEvent(new Event("input"));
+
+      var s = d.statistik || {};
+      $("dZahlen").textContent = (s.aufrufe || 0) + " Demo-Aufrufe (zuletzt " + datum(s.letzterAufruf) + ") · " + (s.gespraeche || 0) + " Gespräche · " + (s.nachrichten || 0) + " Nachrichten · " + (s.anfragen || 0) + " Anfragen · heute " + (s.heute || 0) + " von " + a.tageslimit + " Nachrichten";
+      var luecken = $("dLuecken");
+      luecken.textContent = "";
+      (a.luecken || []).forEach(function (l) { luecken.appendChild(el("li", { text: l })); });
+      if (!luecken.children.length) luecken.appendChild(el("li", { class: "leise", text: "Nichts Auffälliges gefunden." }));
+      $("dMailText").textContent = mailText(a, d.demoLink);
+
+      var origin = location.origin;
+      $("einbauCode").textContent = '<script src="' + origin + '/agenten/widget.js" data-agent="' + a.id + '" async><\/script>';
+
+      var box = $("dAnfragen");
+      box.textContent = "";
+      var anfragen = d.anfragen || [];
+      $("dAnfragenZahl").textContent = anfragen.length ? "(" + anfragen.length + ")" : "";
+      if (!anfragen.length) box.appendChild(el("p", { class: "leise", text: "Noch keine Anfragen. Sobald der Assistent Name, Kontakt und Anliegen aufnimmt, erscheinen sie hier." }));
+      anfragen.forEach(function (q) {
+        var kontakt = [q.telefon, q.email].filter(Boolean).join(" · ");
+        box.appendChild(el("div", { class: "anfrage" }, [
+          el("span", { class: "zeit", text: datum(q.zeit) + (q.modus === "demo" ? " · aus der Demo" : "") }),
+          el("b", { text: q.name + (kontakt ? " – " + kontakt : "") }),
+          el("div", { text: q.anliegen }),
+          q.wunschtermin ? el("div", { class: "leise", text: "Wunschtermin: " + q.wunschtermin }) : null,
+          q.notiz ? el("div", { class: "leise", text: "Notiz: " + q.notiz }) : null,
+          q.gespraech ? el("details", {}, [el("summary", { text: "Gesprächsverlauf" }), el("pre", { text: q.gespraech })]) : null,
+        ]));
+      });
+      tab("einstellungen");
+      if (!$("dialog").open) $("dialog").showModal();
+    }).catch(function (err) { toast(err.message); });
+  }
+
+  $("einbauKopieren").addEventListener("click", function () { kopiere($("einbauCode").textContent, "Code kopiert"); });
+  $("dMailKopieren").addEventListener("click", function () { kopiere($("dMailText").textContent, "Text kopiert"); });
+
+  $("dSpeichern").addEventListener("click", function () {
+    if (!aktuell) return;
+    var felder = {};
+    FELDER.forEach(function (f) { var e = $("f_" + f); if (e) felder[f] = e.value; });
+    felder.farbe = $("f_farbeText").value;
+    felder.vorschlaege = $("f_vorschlaege").value.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean);
+    var k = $("dSpeichern");
+    k.disabled = true;
+    api({ aktion: "speichern", id: aktuell.id, felder: felder })
+      .then(function () { toast("Gespeichert"); return ladeListe(); })
+      .then(function () { oeffne(aktuell.id); })
+      .catch(function (err) { toast(err.message); })
+      .then(function () { k.disabled = false; });
+  });
+
+  $("dNeuBauen").addEventListener("click", function () {
+    if (!aktuell || !confirm("Website neu auslesen? Wissen, Begrüßung, Farbe und Logo werden dabei überschrieben.")) return;
+    api({ aktion: "neu_bauen", id: aktuell.id })
+      .then(function () { $("dialog").close(); toast("Wird neu gebaut"); return ladeListe(); })
+      .catch(function (err) { toast(err.message); });
+  });
+
+  $("dLoeschen").addEventListener("click", function () {
+    if (!aktuell || !confirm("„" + (aktuell.betrieb || aktuell.website) + "“ mit allen Anfragen löschen? Der Demo-Link funktioniert danach nicht mehr.")) return;
+    api({ aktion: "loeschen", id: aktuell.id })
+      .then(function () { $("dialog").close(); toast("Gelöscht"); return ladeListe(); })
+      .catch(function (err) { toast(err.message); });
+  });
+
+  /* ---------- Start ---------- */
+  schluessel = lies(SCHLUESSEL_MERK) || lies(SCHLUESSEL_MERK, sessionStorage);
+  if (schluessel) ladeListe().catch(function (err) { zeigeAnmeldung(err.message); });
+  else zeigeAnmeldung();
+})();
+</script>
+</body>
+</html>
